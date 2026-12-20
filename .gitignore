@@ -1,0 +1,9 @@
+.smartcar*
+.env*
+.ssh/
+__pycache__/
+media14/
+*.bundle
+*.img
+*.pem
+*.key

@@ -1,0 +1,176 @@
+// Run with Node.js, Playwright and a local Chromium or Edge installation.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8');
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
+ try {
+ for(const width of [390,1280]){
+  const page=await browser.newPage({viewport:{width,height:900},timezoneId:'America/New_York'});
+  page.setDefaultTimeout(5000);
+  const errors=[], unexpected=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  let tv={devices:[],keys:['2','4','OK','Lauter','Leiser','Stumm','Sender +','Sender −'],fire:['Home','Zurück','OK'],rev:0,result:'',remaining:0};
+  let chatReady=false;
+  let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
+  const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
+    state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
+  const powerCalls=[];
+  await page.route('**/*',async r=>{
+    const url=new URL(r.request().url());
+    if(url.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(url.pathname.startsWith('/v14/power/')){
+      powerCalls.push([url.pathname,r.request().postDataJSON().confirm]);
+      return r.fulfill({json:powerCalls.length===1?{ok:false,error:'Aufnahme läuft'}:{ok:true}});
+    }
+    if(url.pathname==='/v171/remote'){
+      if(r.request().method()==='GET')return r.fulfill({json:tv});
+      const b=r.request().postDataJSON();let reply='Gespeichert';
+      if(b.op==='pin_remote')return r.fulfill({json:{pending:!b.key}});
+      if(b.op==='apps')return r.fulfill({json:{ok:true,apps:[{id:'com.amazon.firetv.youtube',name:'YouTube'},{id:'com.netflix.ninja',name:'Netflix'}]}});
+      if(b.op==='launch'){
+        assert.equal(b.package,'com.amazon.firetv.youtube');
+        return r.fulfill({json:{ok:true,reply:'YouTube geöffnet'}});
+      }
+      if(b.op==='add')tv.devices.push({...b,id:'d'+tv.devices.length,keys:[],channels:{}});
+      if(b.op==='channel')tv.devices[0].channels[b.name]={number:b.number,ok:b.ok};
+      if(b.op==='play')reply=b.key==='tune'?'2 → 4 → OK':b.key;
+      tv.rev++;return r.fulfill({json:{ok:true,state:tv,reply}});
+    }
+    if(url.pathname==='/v170/chat'){
+      assert.equal(r.request().headers()['x-smartcar'],'1');
+      const body=r.request().postDataJSON();
+      return r.fulfill({json:{ok:true,reply:body.mode==='local'?'Abstand 23,8 cm':'<img onerror=alert(1)>Antwort'}});
+    }
+    if(url.pathname==='/video')return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>'});
+    if(['/vision/wave','/vision/normal'].includes(url.pathname)){
+      assert.equal(r.request().headers()['x-smartcar'],'1');
+      mode=url.pathname.split('/').pop();
+      return r.fulfill({json:{ok:true}});
+    }
+    if(url.pathname==='/v142/performance'){
+      assert.equal(r.request().headers()['x-smartcar'],'1');
+      Object.assign(p.settings,r.request().postDataJSON()); p.revision++;writes++;
+      return r.fulfill({json:{ok:true,settings:p.settings}});
+    }
+    if(url.pathname==='/v142/status'){
+      polls++;maxPending=Math.max(maxPending,++pending);
+      await new Promise(resolve=>setTimeout(resolve,polls===1?950:40));
+      pending--;
+      if(offline)return r.fulfill({status:503,json:{ok:false}});
+      return r.fulfill({json:{remote:{rev:tv.rev,result:'',remaining:0},chat_ready:chatReady,clock:{local:'2026-12-13T10:16:18.000+01:00',zone:'CET'},sensors:{vision_info:mode==='wave'?'Winken erkannt · links':'Livebild',distance:echoTimeout?null:27,echo_reason:echoTimeout?"Echo länger als 30 ms":"",echo_valid:echoTimeout?29:30,echo_total:30,tracking:[1,0,1],cpu:8,ram:4,temperature:37},
+       system:{record:{active:false},color:'red',mode},
+       ir:{actions:{none:'Keine'},history:[],mapping:{},revision:0,enabled:false,ready:true,backend:'Test',count:3},
+       environment:{online:true,temperature:20.33,pressure:1010,humidity:57,dew_point:11},performance:p}});
+    }
+    unexpected.push(url.pathname);return r.abort();
+  });
+  await page.goto('http://smartcar.test/');
+  await page.waitForFunction(()=>document.querySelector('#connection').textContent==='Verbunden');
+  assert.equal(await page.textContent('#piDate'),'13.12.2026');
+  assert.match(await page.textContent('#piTime'),/^10:16:1[89]$/);
+  assert.equal(await page.textContent('#piZone'),'Raspberry Pi · MEZ');
+  assert.match(await page.getAttribute('#piTime','datetime'),/\+01:00$/);
+  if(process.env.PREVIEW)await page.screenshot({path:'clock-'+width+'.png',clip:{x:0,y:0,width,height:width<500?245:145}});
+  assert.equal(await page.textContent('#envtemp'),'20,33');
+  assert.equal(await page.textContent('#ircount'),'3');
+  assert.match(await page.textContent('#echoStatus'),/30 von 30/);
+  echoTimeout=true;
+  await page.waitForFunction(()=>document.querySelector('#warning').textContent==='Echo länger als 30 ms');
+  assert.equal(await page.textContent('#distance'),'—');
+  assert.match(await page.textContent('#echoStatus'),/29 von 30/);
+  echoTimeout=false;
+  await page.waitForFunction(()=>document.querySelector('#distance').textContent==='27');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.equal(await page.locator('#pixels button').count(),128);
+  assert.ok(await page.locator('#chatMode option[value=openai]').isDisabled());
+  await page.click('#quick button:first-child');
+  await page.waitForFunction(()=>document.querySelector('#dialog').textContent.includes('23,8'));
+  chatReady=true;
+  await page.waitForFunction(()=>!document.querySelector('#chatMode option[value=openai]').disabled);
+  await page.selectOption('#chatMode','openai');
+  await page.fill('#chatText','Frage');
+  await page.press('#chatText','Enter');
+  await page.waitForFunction(()=>document.querySelector('#dialog').textContent.includes('<img'));
+  assert.equal(await page.locator('#dialog img').count(),0);
+  await page.click('#chatClear');
+  assert.ok(!(await page.textContent('#dialog')).includes('<img'));
+  await page.selectOption('#chatMode','local');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.click('[data-mode=wave]');
+  await page.waitForSelector('#waveHelp:visible');
+  assert.deepEqual(await page.locator('.waveLegend span').allTextContents(),['Schulter','Ellenbogen','Handgelenk']);
+  assert.match(await page.textContent('#visioninfo'),/links/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.click('[data-mode=normal]');
+  await page.waitForSelector('#waveHelp',{state:'hidden'});
+  await page.click('#pauseButton');
+  await page.waitForFunction(()=>document.querySelector('#video').hidden);
+  assert.equal(p.settings.paused,true);
+  await page.waitForFunction(()=>document.querySelector('#pauseButton').textContent.includes('fortsetzen'));
+  await page.click('[data-mode=wave]');
+  await page.waitForSelector('#waveHelp:visible');
+  assert.deepEqual(await page.locator('.waveLegend span').allTextContents(),['Schulter','Ellenbogen','Handgelenk']);
+  assert.match(await page.textContent('#visioninfo'),/links/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.click('[data-mode=normal]');
+  await page.waitForSelector('#waveHelp',{state:'hidden'});
+  await page.click('#pauseButton');
+  await page.waitForFunction(()=>!document.querySelector('#video').hidden);
+  await page.selectOption('#resolution','320x240');
+  await page.fill('#ai_ms','725');
+  await page.click('#perfform button[type=submit]');
+  await page.waitForTimeout(300);
+  assert.equal(p.settings.width,320);assert.equal(p.settings.ai_ms,725);
+  assert.equal(writes,3); assert.equal(maxPending,1);
+  await page.evaluate(()=>renderClock({local:'2026-07-31T23:59:59.950+02:00',zone:'CEST'}));
+  await page.waitForFunction(()=>document.querySelector('#piDate').textContent==='01.08.2026');
+  assert.equal(await page.textContent('#piZone'),'Raspberry Pi · MESZ');
+  assert.equal(await page.textContent('#piTime'),'00:00:00');
+  offline=true;
+  await page.waitForFunction(()=>document.querySelector('#envtemp').textContent==='—');
+  assert.equal(await page.textContent('#distance'),'—');
+  assert.equal(await page.textContent('#echoStatus'),'');
+  assert.equal(await page.textContent('#piTime'),'--:--:--');
+  assert.equal(await page.textContent('#piDate'),'—');
+  offline=false;
+  await page.waitForFunction(()=>document.querySelector('#envtemp').textContent==='20,33');
+  assert.equal(await page.textContent('#piDate'),'13.12.2026');
+  await page.fill('#tvName','Samsung');await page.click('#tvSetup .primary');
+  await page.click('#tvFunctions [data-key="Sender +"]');
+  assert.equal(await page.inputValue('#tvKey'),'Sender +');
+  assert.equal(await page.locator('#irlearnact').count(),0);
+  assert.equal(await page.textContent('#tvModel'),'Samsung');
+  await page.fill('#station','ZDF');await page.fill('#slot','24');await page.click('#tvChannel .primary');
+  await page.click('#stations button:first-child');
+  await page.waitForFunction(()=>document.querySelector('#tvFeedback').textContent.includes('→'));
+  await page.click('#newTV');await page.selectOption('#tvKind','fire');
+  await page.fill('#tvName','Stick');await page.fill('#tvIP','192.0.2.51');
+  await page.click('#tvSetup .primary');await page.click('#pad button:first-child');
+  await page.waitForFunction(()=>document.querySelector('#tvFeedback').textContent==='Home');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.click('#appLibrary summary');await page.fill('#findApp','youtu');
+  await page.click('#appGrid button');
+  await page.waitForFunction(()=>document.querySelector('#appInfo').textContent==='YouTube geöffnet');
+  assert.equal(await page.locator('#appGrid button').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.click('#pinOpen');await page.click('#pinPad button:first-child');
+  await page.waitForFunction(()=>document.querySelector('#pinInfo').textContent.startsWith('Keine PIN'));
+  assert.ok(await page.locator('#pinPad button:first-child').isDisabled());
+  await page.click('#pinClose');
+  await page.click('#toTV');assert.equal(await page.textContent('#tvModel'),'Samsung');
+  const buttons=page.locator('[data-power]');
+  page.once('dialog',d=>d.dismiss());await buttons.first().click();
+  assert.equal(powerCalls.length,0);
+  page.once('dialog',d=>d.accept());await buttons.first().click();
+  await page.waitForFunction(()=>document.querySelector('#powerInfo').textContent==='Aufnahme läuft');
+  page.once('dialog',d=>d.accept());await buttons.last().click();
+  await page.waitForFunction(()=>document.querySelector('#powerInfo').textContent.startsWith('Herunterfahren angefordert'));
+  assert.ok(await buttons.first().isDisabled());
+  assert.deepEqual(powerCalls,[['/v14/power/reboot','reboot'],['/v14/power/poweroff','poweroff']]);
+  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
+  console.log({width,polls,maxPending,writes,errors});
+  await page.close();
+ }
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

@@ -1,0 +1,386 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartCar V2 · 1.7.2</title><style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0d1420;--panel:#172333;--edge:#314256;--text:#e6edf6;--muted:#9fb0c5;--accent:#63d9b6;--warn:#ffc76e;--red:#ff8790} body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif} main{max-width:1250px;margin:auto;padding:22px} header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px} h1{font-size:26px;letter-spacing:-.6px;margin:0} h2{font-size:17px;margin:0 0 14px} p{margin:8px 0} .sub,small{color:var(--muted)} .layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:17px;min-width:0}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bar>*{max-width:100%}button,input,select,textarea{font:inherit;border-radius:8px;border:1px solid #425570;background:#213249;color:var(--text);padding:10px 12px}button{cursor:pointer;min-height:42px}button:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button.active,.primary{background:var(--accent);color:#0d2b22;border-color:transparent;font-weight:650}button.danger{border-color:#914e58;color:var(--red)}input[type=text],textarea{width:100%;background:#101a28}textarea{resize:vertical}input[type=range]{width:100%;accent-color:var(--accent);padding:0}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:#101a28;border-radius:10px;padding:12px}.metric b{display:block;font-size:26px;line-height:1.2;margin:5px 0;color:var(--accent);font-variant-numeric:tabular-nums}.metric small{display:block}.warning{color:var(--red);font-weight:650;min-height:1.5em}.screen{background:#06090d;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:10px}.screen [hidden]{display:none!important}.screen img{width:100%;height:100%;object-fit:contain}.screen:fullscreen{width:100%;height:100%;border-radius:0}.screen:fullscreen img{object-fit:contain}canvas{display:block;width:100%;height:180px}.sensors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sensor{text-align:center;background:#101a28;border:1px solid var(--edge);padding:10px 4px;border-radius:8px}.sensor.active{border-color:var(--accent);color:var(--accent)}.pixels{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;max-width:480px;margin:12px auto;background:#0a111b;padding:8px;border-radius:10px}.pixels button{aspect-ratio:1;min-height:0;padding:0;border:1px solid #3a4859;background:#26313f;border-radius:4px}.pixels button.lit{background:#ff555b;border-color:#ff555b}.note{color:var(--muted);font-size:13px}.state{color:var(--accent)}.dangertext{color:var(--red)}.sectionline{border-top:1px solid var(--edge);padding-top:12px;margin-top:14px} @media(max-width:850px){.layout{grid-template-columns:1fr}main{padding:12px}.panel{padding:14px}} @media(max-width:380px){.metric b{font-size:21px}.pixels{gap:2px;padding:4px}} [hidden]{display:none!important}.screen{position:relative}.screen img{position:absolute;inset:0}.bar select{min-width:0}.metric{min-width:0;overflow-wrap:anywhere}#camstate{display:block}#cameraPlaceholder{padding:16px;text-align:center}#perfform>label,.sectionline>label{display:block;margin-bottom:6px}
+.pi-clock{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+.pi-clock time{font-size:25px;font-weight:650;letter-spacing:.02em;line-height:1.2}
+.pi-clock .date{padding-left:12px;border-left:1px solid var(--edge);font-size:14px}
+.pi-clock small{display:block;color:var(--accent);font-size:12px}
+@media(max-width:760px){
+  header{row-gap:14px}
+  .pi-clock{order:3;flex-basis:100%;border-top:1px solid var(--edge);padding-top:12px}
+  .pi-clock time{font-size:22px}
+  .pi-clock .date{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;flex-wrap:wrap}
+}
+#waveHelp{margin:8px 0 14px;line-height:1.55}.waveLegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;color:#e3edf8;font-weight:600}.waveLegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--joint);margin-right:5px}
+#talk .talkHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#talk h2{margin:0}#talk select{max-width:100%;font-size:14px}
+#dialog{max-height:270px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin:12px 0;scrollbar-width:thin}
+#dialog p{margin:0;align-self:flex-start;border-radius:4px 14px 14px 14px;padding:10px 13px;background:#0d1826;max-width:94%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:15px}
+#dialog p.mine{align-self:flex-end;background:#204641;border-radius:14px 4px 14px 14px}
+#dialog b{display:block;color:var(--accent);font-size:12px;margin-bottom:3px}
+#chatText{min-width:0;flex:1 1 155px;width:auto}#talk button{font-size:14px}
+#quick button{background:transparent;padding:6px 10px;border-radius:18px}
+#talk .note{line-height:1.45;margin:9px 0}#chatClear{background:transparent;color:var(--muted);border:0;padding:5px}
+#tvPanel input:not([type=checkbox]),#tvPanel select{min-width:0;max-width:100%;flex:1}
+#tvSetup input,#tvSetup select{margin:4px 0;width:100%}#tvSetup .bar{margin-top:8px}
+#tvPanel button{font-size:14px;padding:9px 11px}#tvPanel .note{line-height:1.55}
+#tvPanel #slot{max-width:95px}#tvPanel #station{flex-basis:160px}
+#stations{max-height:300px;overflow:auto}#stations .bar{border-top:1px solid var(--edge);padding:8px 0}
+#stations button:first-child{flex:1;text-align:left;overflow-wrap:anywhere;color:var(--accent)}
+#pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:380px;margin:16px auto}
+#pad button:nth-child(3){grid-area:1/2}#pad button:nth-child(4){grid-area:3/2}
+#pad button:nth-child(5){grid-area:2/1}#pad button:nth-child(6){grid-area:2/3}
+#pad button:nth-child(7){grid-area:2/2;background:#63d9b6;color:#102b28;font-weight:700}
+#pad button:nth-child(9){grid-area:4/2}#pad button:nth-child(10){grid-area:4/1}
+#pad button:nth-child(11){grid-area:4/3}#pad button{padding:10px 2px;font-size:13px}#appGrid,#tvFunctions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:7px;margin:10px 0}
+#appGrid{max-height:300px;overflow:auto}#appGrid button{overflow-wrap:anywhere;min-height:44px;text-align:left}
+#tvFunctions button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#173932}
+#appLibrary summary{color:var(--accent);font-weight:650;cursor:pointer}#appLibrary{margin:14px 0}
+#appInfo{font-size:14px}#tvPanel #findApp{flex-basis:135px}
+#pinBox{margin:12px 0;padding:14px;border:1px solid var(--accent);border-radius:12px;background:#101b28}
+#pinPad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:330px;margin:auto}
+#pinPad button:nth-child(1){grid-column:2}#pinPad button:nth-child(2){grid-column:1}
+#pinPad button:nth-child(3){background:var(--accent);color:#0d1420}
+#pinInfo{color:var(--accent);font-size:14px}#pinPad button{min-height:44px}
+</style></head>
+<body><main><header><div><div class="sub">ROBOTICS / CONTROL CENTER</div><h1>SmartCar V2 <small>1.7.2</small></h1><small id="host"></small><div class="note" id="driveLock">Motoren und Servos gesperrt</div></div>
+<div class="pi-clock" role="group" aria-label="Datum und Uhrzeit des Raspberry Pi">
+  <time id="piTime">--:--:--</time>
+  <div class="date"><span id="piDate">—</span><small id="piZone">Raspberry Pi</small></div>
+</div><div class="bar"><span id="connection" class="state">Verbinde …</span><button onclick="logout()">Abmelden</button></div></header><div class="layout"><div class="stack">
+<section class="panel"><h2>Live-Kamera &amp; Bilderkennung</h2><div class="screen" id="screen"><img id="video" alt="Kamera-Livebild" hidden><span id="cameraPlaceholder" class="sub">Kamera verbindet …</span></div><p id="visioninfo" class="sub" role="status">Livebild</p><div id="waveHelp" class="note" hidden><strong>Winktest · Antrieb gesperrt</strong><div class="waveLegend"><span style="--joint:#39d3ff">Schulter</span><span style="--joint:#ffc139">Ellenbogen</span><span style="--joint:#ff63be">Handgelenk</span></div>Hand auf Schulterhöhe heben. Sobald der grüne Ring erscheint, etwa zwei Sekunden seitlich winken. Der grüne Rahmen zeigt die erkannte Person. Die Richtung gilt für das Kamerabild.</div><div class="bar" id="modes"><button data-mode="normal" onclick="vision('normal')">Normal</button><button data-mode="face" onclick="vision('face')">Gesichter</button><button data-mode="qr" onclick="vision('qr')">QR-Code</button><button data-mode="object" onclick="vision('object')">KI-Objekte</button><button data-mode="wave" onclick="vision('wave')">Winken</button><button data-mode="color" onclick="color()">Farbe</button><select id="color" aria-label="Erkennungsfarbe" onchange="color()"><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="yellow">Gelb</option></select></div><div class="bar sectionline"><button onclick="full()">Vollbild</button><button id="photoButton" onclick="location.href='/v14/photo'">Foto laden</button><button id="pauseButton" onclick="toggleCamera()">Kamera pausieren</button><button id="recstart" onclick="record('start')">● Aufnahme</button><button id="recstop" onclick="record('stop')" disabled>■ Stopp</button><button id="recfile" onclick="location.href='/v14/video-file'" disabled>Video laden</button></div><p class="note" id="recstatus">AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB. Letzte fertige Aufnahme wird ersetzt.</p></section>
+<section class="panel" id="talk">
+<div class="talkHead"><h2>SmartCar-Chat</h2><select id="chatMode" aria-label="Antwortmodus"><option value="local">Lokal · Pi</option><option value="openai" disabled>OpenAI · Schlüssel fehlt</option></select></div>
+<p class="note" id="chatNote">Lokale Befehle funktionieren ohne Internet. Für freie KI-Fragen fehlt der OpenAI-Schlüssel.</p>
+<div id="dialog" role="log" aria-live="polite" aria-label="Gespräch"></div>
+<div class="bar" id="quick"><button>Abstand</button><button>Temperatur</button><button>Kamera</button><button>Herz</button><button>Matrix aus</button></div>
+<form id="chatForm" class="bar sectionline"><input id="chatText" aria-label="Nachricht" maxlength="500" required autocomplete="off" placeholder="Wie warm ist es?"><button id="chatSend" class="primary">Senden</button></form>
+<div class="talkHead"><small id="chatState" role="status">Bereit</small><button id="chatClear">Verlauf löschen</button></div>
+</section>
+<section class="panel" id="tvPanel">
+<h2>Geräte &amp; Fernbedienungen</h2>
+<div class="bar"><select id="deviceList" aria-label="Gerät auswählen"></select><button id="newTV">+ Gerät</button><button id="editTV">Bearbeiten</button></div>
+<form id="tvSetup" class="sectionline" hidden>
+<label for="tvName">Gerätename</label>
+<input id="tvName" maxlength="40" placeholder="Wohnzimmer" required>
+<select id="tvKind" aria-label="Empfangsart"><option value="ir">TV / Receiver · Infrarot</option><option value="fire">Fire TV · WLAN</option></select>
+<input id="tvIP" placeholder="IPv4-Adresse" aria-label="Fire TV IP-Adresse" hidden>
+<div class="bar"><button class="primary">Speichern</button><button type="button" id="tvCancel">Abbrechen</button><button type="button" id="tvDelete">Gerät löschen</button></div>
+</form>
+<p id="tvFeedback" role="status" class="state"></p>
+<div id="irTV" hidden>
+<h3>IR-Lernmodus · <span id="tvModel"></span></h3>
+<p class="note">TV-Funktion wählen, „Taste lernen“ drücken und die entsprechende Taste auf der Originalfernbedienung kurz betätigen. Beim Lernen wird keine SmartCar-Aktion ausgeführt.</p>
+<div id="tvFunctions"></div>
+<p class="note">Zum Lernen die Fernbedienung auf den Pi richten. Zum Senden die LED auf das Gerät richten.</p>
+<div class="bar"><select id="tvKey" aria-label="Taste"></select><button id="tvLearn">Taste lernen</button><button id="tvStop" hidden>Abbrechen</button><button id="tvTest">Taste senden</button><button id="tvForget">Vergessen</button></div>
+<p class="note" id="tvProgress" aria-live="polite"></p>
+<h3>Senderliste</h3>
+<form id="tvChannel" class="bar"><input id="station" placeholder="Sender, z. B. ZDF" aria-label="Sendername" maxlength="40" required><input id="slot" placeholder="Platz" aria-label="Programmplatz" maxlength="5" pattern="[0-9]{1,5}" inputmode="numeric" required><label><input id="tvOK" type="checkbox" checked> + OK</label><button class="primary">Speichern</button></form>
+<p class="note">Zum Ändern denselben Sendernamen speichern. Im lokalen Chat geht auch „Schalte auf ZDF“.</p>
+<div id="stations"></div></div>
+<div id="fireTV" hidden>
+<p class="note">Fire OS mit ADB · Nur im privaten WLAN verwenden. ADB gewährt dem Pi Debug-Zugriff. Verbindung auf dem Fernseher bestätigen und erneut verbinden. Die Tasten steuern die aktive App direkt.</p>
+<div class="bar"><button id="fireConnect" class="primary">Verbinden</button><button id="fireDisconnect">Trennen</button><button id="pinOpen">PIN-Fernbedienung</button></div>
+<div id="pinBox" hidden>
+<strong>Fire TV · PIN-Fernbedienung</strong>
+<p class="note">Folge der Ziffernanzeige auf dem Fernseher. Drücke hier die entsprechende Richtung oder OK. Nutze Menü für den Wechsel, falls am TV angezeigt. Jede Taste wird einzeln über das Heimnetz übertragen. Kein PIN-Speicher.</p>
+<div id="pinPad"></div><p role="status" id="pinInfo"></p>
+<div class="bar"><button id="pinCheck">Anzeige prüfen</button><button id="pinClose">Schließen</button></div></div>
+<details id="appLibrary" class="sectionline"><summary>Apps auf dem Fire TV</summary>
+<p class="note">App direkt öffnen oder im lokalen Chat „SmartCar, starte YouTube auf dem Firestick“ eingeben.</p>
+<div class="bar"><input id="findApp" type="search" placeholder="App suchen" aria-label="App suchen"><button id="listApps">Aktualisieren</button></div>
+<p id="appInfo" class="state" role="status"></p><div id="appGrid"></div></details>
+<div id="pad"></div><small>Lokaler Chat · „Fire TV Home“ oder „Fire TV zurück“</small>
+</div></section>
+<section class="panel" id="perfpanel"><h2>Leistung &amp; Kamera</h2><div class="metrics"><div class="metric"><small>Tatsächliche Bildrate (Server)</small><b id="actualfps">—</b><small>FPS</small></div><div class="metric"><small>Tatsächliche Auflösung</small><b id="actualres" style="font-size:20px">—</b><small id="camstate">Kamera startet</small></div></div><p id="perferror" class="dangertext"></p><p id="aistat" class="note"></p><form id="perfform"><label for="profile">Leistungsprofil</label><div class="bar"><select id="profile" style="flex:1"><option value="eco">Energiesparen</option><option value="standard">Standard</option><option value="quality">Hohe Qualität</option><option value="custom">Individuell</option></select><button type="button" onclick="applyProfile()">Profil anwenden</button></div><div class="sectionline"><label for="resolution">Kameraauflösung</label><select id="resolution" style="width:100%"><option value="320x240">320 × 240</option><option value="640x480">640 × 480</option><option value="1280x720">1280 × 720</option></select><p><label for="fps">Ziel-Bildrate: <span id="fpsValue">20</span> FPS</label><input id="fps" type="range" min="5" max="30" step="1" value="20"></p><p><label for="quality">JPEG-Qualität: <span id="qualityValue">75</span> %</label><input id="quality" type="range" min="30" max="95" step="1" value="75"></p><label for="ai_ms">Erkennungsintervall in ms (außer Winken)</label><input id="ai_ms" type="number" min="100" max="5000" step="1" value="500" style="width:100%" required><div class="bar" style="margin-top:12px"><button type="submit" class="primary">Einstellungen speichern</button><button type="button" onclick="resetPerfForm()">Verwerfen</button></div></div></form><p class="note">Auflösung und FPS sind Zielwerte. Markierungen können bis zur nächsten Auswertung nachlaufen. Die Einstellungen gelten für alle Geräte und bleiben nach einem Neustart erhalten.</p><p class="note">Ohne Zuschauer oder Aufnahme geht die Kamera nach 3 Sekunden in Bereitschaft. IR-Fotos und Aufnahmen wecken sie auf. Bei manueller Pause bleiben Kamera und Erkennung aus, auch per IR.</p></section>
+<section class="panel"><h2>Abstandsverlauf · letzte 60 s</h2><canvas id="chart" aria-label="Abstandsverlauf in Zentimetern"></canvas><p class="note">Ungültige Messungen und gesperrter Nahbereich werden als Lücke dargestellt. Kein Messwert im Blindbereich ist eine sichere Freigabe.</p></section>
+<section class="panel"><h2>LED-Matrix · 16 × 8</h2><input id="matrixtext" type="text" maxlength="80" placeholder="Laufschrift eingeben"><label for="matrixspeed">Scrolltempo: <span id="speedvalue">5</span>/10</label><input id="matrixspeed" type="range" min="1" max="10" value="5" oninput="document.getElementById('speedvalue').textContent=this.value"><div class="bar"><button class="primary" onclick="matrixText()">Text anzeigen</button><button onclick="led('off')">Aus</button></div><div class="bar sectionline"><button onclick="led('smile')">☺</button><button onclick="led('forward')">↑</button><button onclick="led('back')">↓</button><button onclick="led('left')">←</button><button onclick="led('right')">→</button><button onclick="matrixMode('heart')">♥ Herz</button><button onclick="matrixMode('blink')">♥ Blinken</button></div><p class="sub">Eigenes Pixelmuster – antippen zum Umschalten</p><div id="pixels" class="pixels"></div><div class="bar"><button onclick="matrixMode('pixels')">Muster anzeigen</button><button onclick="clearPixels()">Raster leeren</button></div><p class="note">Die Matrix-Ausrichtung wird aus deiner bestehenden Laufschrift übernommen. Das Pixelraster verwendet alle acht Zeilen; die Schrift bleibt unverändert.</p></section>
+</div><div class="stack"><section class="panel"><h2>Live-Sensordaten</h2><div class="metrics"><div class="metric"><small>Abstand · Rohwert</small><b id="distance">—</b><small>cm</small></div><div class="metric"><small>CPU-Temperatur</small><b id="temperature">—</b><small>°C</small></div><div class="metric"><small>CPU-Auslastung</small><b id="cpu">—</b><small>%</small></div><div class="metric"><small>RAM-Auslastung</small><b id="ram">—</b><small>%</small></div></div><p class="note" id="echoStatus"></p><p id="warning" class="warning"></p><button onclick="resetNear()">Nahbereichswarnung zurücksetzen</button><p class="note">Nur nach Sichtprüfung zurücksetzen.</p><div class="sectionline"><h2>Linienverfolgung</h2><div class="sensors" id="tracking"></div></div></section>
+<section class="panel" id="envpanel"><h2>Umgebungssensor · BME280</h2>
+<div class="metrics">
+<div class="metric"><small>Umgebungstemperatur</small><b id="envtemp">—</b><small>°C</small></div>
+<div class="metric"><small>Relative Luftfeuchtigkeit</small><b id="envhumidity">—</b><small>%</small></div>
+<div class="metric"><small>Luftdruck (am Sensor)</small><b id="envpressure">—</b><small>hPa</small></div>
+<div class="metric"><small>Taupunkt (berechnet)</small><b id="envdew">—</b><small>°C</small></div>
+</div><p id="envstatus" class="sub" role="status">Initialisierung …</p>
+<p id="envtime" class="note">Letzte erfolgreiche Messung: —</p>
+<p id="enverror" class="note"></p><p class="note">I²C 0x76 · Messintervall ca. 2 s</p></section>
+<section class="panel"><h2>OLED-Anzeige</h2><textarea id="oledtext" rows="4" maxlength="64" placeholder="Bis zu 4 kurze Zeilen"></textarea><div class="bar"><button onclick="oledSend()">Text anzeigen</button><button onclick="oledSend('SmartCar V2\n'+location.hostname+'\nOnline')">IP / Status</button><button onclick="oledSend('')">Leeren</button><button id="oledauto" onclick="toggleOled()">Auto-Status an</button></div><p class="note">Auto: IP-Adresse, CPU-Temperatur, Abstand; bei unsicherer Messung erscheint eine Warnung.</p></section>
+<section class="panel" id="irpanel"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Motoren und Servos bleiben immer gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Motoren und Servos bleiben deaktiviert. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
+<section class="panel"><h2>Letzte Aktion</h2><p id="message" role="status">Bereit</p><small>Lokales HTTP; nicht ins Internet freigeben.</small></section></div></div></main>
+<script>
+const el=id=>document.getElementById(id);let history=[],pixels=Array.from({length:8},()=>Array(16).fill(0)),auto=false,chartTime=0;el('host').textContent=location.host;el('netinfo').textContent='Zugriff: '+location.host;
+function msg(t){el('message').textContent=t}async function api(path,data,signal){let opts={cache:'no-store',signal};if(data!==undefined)opts={method:'POST',signal,headers:{'Content-Type':'application/json','X-SmartCar':'1'},body:JSON.stringify(data)};let r=await fetch(path,opts);if(r.status===401){location.replace('/login');throw Error('Nicht angemeldet')}let d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||('HTTP '+r.status));return d}async function action(path,data,success){try{await api(path,data);msg(success||'Befehl gesendet')}catch(e){msg(e.message)}}
+function vision(mode){action('/vision/'+mode,{},'Kameramodus: '+mode)}function color(){action('/v14/color/'+el('color').value,{},'Farberkennung ausgewählt')}function full(){if(!streamOn){msg('Kamera zuerst fortsetzen');return}let e=el('screen');if(e.requestFullscreen)e.requestFullscreen().catch(()=>window.open('/video','_blank'));else window.open('/video','_blank')}function record(a){action('/v14/record/'+a,{},a==='start'?'Aufnahme angefordert':'Aufnahme wird beendet')}function led(n){action('/matrix/'+n,{},'LED-Matrix: '+n)}function matrixText(){action('/matrix_text',{text:el('matrixtext').value,speed:Number(el('matrixspeed').value)},'Laufschrift gestartet')}function matrixMode(mode){action('/v14/matrix',{mode:mode,rows:pixels.map(r=>r.join(''))},'Matrix: '+mode)}function drawPixels(){el('pixels').replaceChildren();pixels.forEach((r,y)=>r.forEach((v,x)=>{let b=document.createElement('button');b.type='button';b.className=v?'lit':'';b.setAttribute('aria-label',`Pixel ${x+1}, ${y+1}`);b.setAttribute('aria-pressed',String(!!v));b.onclick=()=>{pixels[y][x]=1-pixels[y][x];b.classList.toggle('lit');b.setAttribute('aria-pressed',String(!!pixels[y][x]))};el('pixels').appendChild(b)}))}function clearPixels(){pixels.forEach(r=>r.fill(0));drawPixels()}function oledSend(t){if(t===undefined)t=el('oledtext').value;action('/oled',{text:t},'OLED aktualisiert')}function toggleOled(){action('/v14/oled-auto',{enabled:!auto},'OLED-Automatik umgeschaltet')}function resetNear(){if(confirm('Hindernis entfernt und Bereich geprüft?'))action('/reset_near',{},'Warnung zurückgesetzt')}async function logout(){await action('/logout',{},'Abgemeldet');location.replace('/login')}
+async function power(a){
+  const reboot=a==='reboot', info=el('powerInfo');
+  if(!confirm((reboot?'Raspberry Pi neu starten?':'Raspberry Pi herunterfahren?')+
+      ' Alle Sitzungen werden getrennt.'+(reboot?'':' Zum Einschalten brauchst du Zugriff auf das Fahrzeug.')))return;
+  const buttons=document.querySelectorAll('[data-power]');
+  buttons.forEach(b=>b.disabled=true);
+  info.textContent='Anfrage läuft …';
+  try{
+    await api('/v14/power/'+a,{confirm:a});
+    info.textContent=reboot?'Neustart angefordert. Bitte in etwa einer Minute die Seite neu laden.':
+      'Herunterfahren angefordert. Bitte vor dem Trennen der Versorgung die Abschaltung am Pi prüfen.';
+  }catch(e){
+    info.textContent=e instanceof TypeError?'Verbindung unterbrochen. Bitte den Zustand am Pi prüfen.':e.message;
+    buttons.forEach(b=>b.disabled=false);
+  }
+}
+function chart(){let c=el('chart'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=Math.max(1,w*dpr);c.height=Math.max(1,h*dpr);let g=c.getContext('2d');g.scale(dpr,dpr);let l=37,r=w-9,t=10,b=h-25,now=Date.now();let max=Math.max(40,...history.map(v=>v[1]||0));max=Math.min(400,Math.ceil(max/20)*20);g.font='11px system-ui';g.strokeStyle='#35465b';g.fillStyle='#9fb0c5';for(let i=0;i<=4;i++){let yy=b-(b-t)*i/4;g.beginPath();g.moveTo(l,yy);g.lineTo(r,yy);g.stroke();g.fillText(Math.round(max*i/4),2,yy+4)}g.fillText('-60 s',l,b+17);g.fillText('jetzt',r-25,b+17);g.strokeStyle='#63d9b6';g.lineWidth=2;g.beginPath();let pen=false;history.forEach(([ts,v])=>{if(v===null){pen=false;return}let x=l+(r-l)*(1-(now-ts)/60000),y=b-(b-t)*Math.min(max,v)/max;if(pen)g.lineTo(x,y);else g.moveTo(x,y);pen=true});g.stroke()}
+let lastTracking='';function renderSensors(d,s,p){for(let k of ['distance','temperature','cpu','ram'])el(k).textContent=d[k]==null?'—':d[k];el('echoStatus').textContent=d.echo_total?'Ultraschall · '+d.echo_valid+' von '+d.echo_total+' Echos gültig':'';let v=d.distance,invalid=v==null||v<2.5||v>400,locked=!!d.near_latched;el('warning').textContent=locked?'ACHTUNG: Nahbereich – Messwert unsicher!':invalid?(d.echo_reason||'Messung ungültig'):v<15?'Hindernis sehr nah':v<30?'Hindernis im Warnbereich':'';let now=Date.now();history.push([now,invalid||locked?null:v]);history=history.filter(x=>now-x[0]<=60000);chart();let track=JSON.stringify(d.tracking||[]);if(track!==lastTracking){lastTracking=track;el('tracking').replaceChildren();(d.tracking||[]).forEach((v,i)=>{let item=document.createElement('div');item.className='sensor'+(v?' active':'');item.textContent='Sensor '+(i+1)+': '+v;el('tracking').appendChild(item)})};el('waveHelp').hidden=s.mode!=='wave';el('visioninfo').textContent=d.vision_info||'Livebild';document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===s.mode));if(document.activeElement!==el('color'))el('color').value=s.color;auto=s.oled_auto;el('oledauto').textContent='Auto-Status '+(auto?'aus':'an');el('oledauto').classList.toggle('active',auto);el('recstart').disabled=s.record.active||p.settings.paused;el('recstop').disabled=!s.record.active;el('recfile').disabled=s.record.active||!s.record.ready;el('recstatus').textContent=s.record.error?'Aufnahmefehler: '+s.record.error:s.record.active?'Aufnahme läuft: '+s.record.elapsed+' s':s.record.ready?'Letzte Aufnahme verfügbar · AVI/MJPEG ohne Ton':'AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB.';el('connection').textContent='Verbunden';el('connection').className='state'}
+drawPixels();window.addEventListener('resize',chart);
+
+let irEnabled=false,irRevision=-1,irBusy=false;
+function irOptions(select,actions,value){select.replaceChildren();Object.entries(actions).forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;select.appendChild(o)});select.value=value||'none'}
+function irRenderMap(s){const target=el('irmap');target.replaceChildren();Object.entries(s.mapping).forEach(([id,entry])=>{const row=document.createElement('div');row.className='bar';row.style.marginBottom='7px';const label=document.createElement('span');label.style.flex='0 0 80px';label.textContent=entry.label+' · '+id;const sel=document.createElement('select');sel.style.flex='1 1 160px';sel.style.minWidth='0';sel.setAttribute('aria-label','Funktion '+entry.label);irOptions(sel,s.actions,entry.action);sel.onchange=()=>irChange('set',{id:id,action:sel.value});const del=document.createElement('button');del.textContent='×';del.title='Taste entfernen';del.setAttribute('aria-label','Taste '+entry.label+' entfernen');del.onclick=()=>{if(confirm('Taste '+entry.label+' entfernen?'))irChange('delete',{id:id})};row.append(label,sel,del);target.appendChild(row)})}
+async function irChange(operation,data){if(irBusy)return;irBusy=true;try{await api('/v141/ir/'+operation,data);irRevision=-1;if(document.activeElement&&el('irmap').contains(document.activeElement))document.activeElement.blur();msg('IR-Konfiguration aktualisiert')}catch(e){msg(e.message);irRevision=-1}finally{irBusy=false}}
+let lastIRLog='';function renderIR(s){irEnabled=s.enabled;el('irbackend').textContent=s.backend+' · '+(s.ready?'Empfang bereit':'Nicht bereit');el('ircount').textContent=s.count;el('irrepeat').textContent=s.repeats+' Wiederholungen';el('irlast').textContent=s.last?s.last.label:'—';el('irhex').textContent=s.last?'Adresse / Code: '+s.last.id:'—';el('irresult').textContent=s.last?s.last.result:'Noch keine Taste';el('irenabled').textContent=s.enabled?'IR-Aktionen deaktivieren':'IR-Aktionen aktivieren';el('irenabled').classList.toggle('active',s.enabled);el('irphoto').hidden=!s.photo_ready;el('irerror').textContent=s.error||'';if(!irBusy&&irRevision!==s.revision&&!el('irmap').contains(document.activeElement)){irRenderMap(s);irRevision=s.revision}let sig=JSON.stringify(s.history);if(sig!==lastIRLog){lastIRLog=sig;let log=el('irlog');log.replaceChildren();s.history.forEach(e=>{const p=document.createElement('p');p.className='note';p.textContent=e.time+' · '+e.label+' ('+e.id+') · '+(s.actions[e.action]||e.action)+' · '+e.result;log.appendChild(p)})}}
+
+let perfLoaded=false,perfState=null, perfRev=-1, perfDirty=false, perfBusy=false, streamOn=false, streamAt=0;
+function updateLabels(){el('fpsValue').textContent=el('fps').value;el('qualityValue').textContent=el('quality').value}
+function loadPerfForm(p){let c=p.settings;el('profile').value=p.profile;el('resolution').value=c.width+'x'+c.height;el('fps').value=c.fps;el('quality').value=c.quality;el('ai_ms').value=c.ai_ms;updateLabels();perfLoaded=true;perfRev=p.revision;perfDirty=false}
+function resetPerfForm(){if(perfState)loadPerfForm(perfState)}
+for(let id of ['resolution','fps','quality','ai_ms','profile'])el(id).addEventListener('input',()=>{perfDirty=true;if(id!=='profile')el('profile').value='custom';updateLabels()});
+async function savePerf(data){if(perfBusy)return;perfBusy=true;try{let r=await api('/v142/performance',data);perfDirty=false;perfRev=-1;if(perfState){perfState.settings=r.settings;syncStream(r.settings.paused)}msg('Leistungseinstellungen gespeichert')}catch(e){msg(e.message)}finally{perfBusy=false}}
+function applyProfile(){let p=el('profile').value;if(p==='custom'){msg('Individuelle Werte unten speichern');return}savePerf({profile:p})}
+el('perfform').addEventListener('submit',e=>{e.preventDefault();let [width,height]=el('resolution').value.split('x').map(Number);savePerf({width,height,fps:Number(el('fps').value),quality:Number(el('quality').value),ai_ms:Number(el('ai_ms').value)})});
+function toggleCamera(){if(perfState)savePerf({paused:!perfState.settings.paused})}
+function stopStream(){if(streamOn){el('video').removeAttribute('src');streamOn=false}el('video').hidden=true;el('cameraPlaceholder').hidden=false}
+function syncStream(paused){let should=!document.hidden&&!paused;if(!should){stopStream();el('cameraPlaceholder').textContent=paused?'Kamera pausiert':'Livebild im Hintergrund pausiert';return}if(!streamOn||Date.now()-streamAt>55000){stopStream();streamOn=true;streamAt=Date.now();el('video').src='/video?t='+streamAt;el('video').hidden=false;el('cameraPlaceholder').hidden=true}}
+el('video').addEventListener('error',()=>{stopStream();el('cameraPlaceholder').textContent='Livebild wird neu verbunden …'});
+function renderPerformance(p){if(perfBusy)return;perfState=p;if(!perfDirty&&!perfBusy&&(p.revision!==perfRev||!perfLoaded))loadPerfForm(p);el('actualfps').textContent=p.fps;el('actualres').textContent=p.actual?p.actual.join(' × '):'—';el('camstate').textContent=p.state;
+if(p.actual)el('screen').style.aspectRatio=p.actual.join(' / ');el('perferror').textContent=[p.error,p.config_error].filter(Boolean).join(' · ');el('aistat').textContent='Bildverarbeitungen: '+p.ai_count+(p.ai_last_ms===null?'':' · letzter Aufruf: '+p.ai_last_ms+' ms (inkl. Verarbeitung, nicht zwingend TensorFlow-Inferenzdauer)');el('pauseButton').textContent=p.settings.paused?'Kamera fortsetzen':'Kamera pausieren';el('photoButton').disabled=p.settings.paused||p.state!=='Live';syncStream(p.settings.paused)}
+  const fields={envtemp:'temperature',envhumidity:'humidity',envpressure:'pressure',envdew:'dew_point'};
+  function renderEnvironment(s){
+    const online=s.online===true;
+    for(const id of Object.keys(fields)){
+      const v=s[fields[id]];
+      el(id).textContent=online && typeof v==='number' && Number.isFinite(v)
+        ? v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+    }
+    el('envstatus').textContent=online?'Online':'Offline / keine aktuellen Messwerte';
+    el('envstatus').className=online?'state':'dangertext';
+    if(s.last_success){
+      const when=new Date(s.last_success);
+      el('envtime').textContent='Letzte erfolgreiche Messung: '+when.toLocaleString('de-DE',{timeZone:'Europe/Berlin'});
+    }
+    el('enverror').textContent=online?'':(s.error||'');
+  }
+
+// Use the Pi's local calendar and offset, even in a different browser time zone.
+// The next status request corrects the subsecond timer, including DST changes.
+let secondTimer;
+function renderClock(clock){
+  clearTimeout(secondTimer);
+  const time=el('piTime'), date=el('piDate'), zone=el('piZone');
+  const stamp=clock && clock.local;
+  const instant=Date.parse(stamp);
+  if(!Number.isFinite(instant)){
+    time.textContent='--:--:--';
+    time.removeAttribute('datetime');
+    date.textContent='—';
+    zone.textContent='Raspberry Pi';
+    return;
+  }
+  const localMs=Date.parse(stamp.slice(0,23)+'Z');
+  const start=performance.now();
+  const suffix=stamp.slice(23);
+  zone.textContent='Raspberry Pi · '+({CET:'MEZ',CEST:'MESZ'}[clock.zone]||clock.zone||suffix);
+  function tick(){
+    const elapsed=performance.now()-start;
+    if(document.hidden||elapsed>5000){renderClock(null);return}
+    const now=new Date(localMs+elapsed).toISOString();
+    time.dateTime=now.slice(0,19)+suffix;
+    time.textContent=now.slice(11,19);
+    date.textContent=now.slice(8,10)+'.'+now.slice(5,7)+'.'+now.slice(0,4);
+    secondTimer=setTimeout(tick,1001-Number(now.slice(20,23)));
+  }
+  tick();
+}
+let pollTimer=null,polling=false,pollController=null;
+function schedulePoll(delay){clearTimeout(pollTimer);if(!document.hidden)pollTimer=setTimeout(poll,delay)}
+async function poll(){if(polling||document.hidden)return;polling=true;pollController=new AbortController();let controller=pollController,deadline=setTimeout(()=>controller.abort(),5000);try{let x=await api('/v142/status',undefined,controller.signal);if(!document.hidden){syncChat(!!x.chat_ready);renderClock(x.clock);renderSensors(x.sensors,x.system,x.performance);renderIR(x.ir);tickTV(x.remote);renderEnvironment(x.environment);renderPerformance(x.performance);
+el('pauseButton').disabled=x.system.record.active||perfBusy;
+el('perfform').querySelectorAll('button').forEach(b=>b.disabled=x.system.record.active||perfBusy)}}catch(e){if(!document.hidden){el('connection').textContent='Verbindung unterbrochen';el('connection').className='dangertext';el('irbackend').textContent='IR-Status nicht verfügbar';
+renderClock(null);
+renderEnvironment({online:false,error:'Verbindung unterbrochen'});
+for(const id of ['distance','temperature','cpu','ram','actualfps','actualres']) el(id).textContent='—';
+el('echoStatus').textContent='';el('warning').textContent='Keine aktuellen Sensordaten';
+el('tracking').replaceChildren(); lastTracking='';
+el('camstate').textContent='Offline';history.push([Date.now(),null]);history=history.filter(x=>Date.now()-x[0]<=60000);chart();stopStream()}}finally{clearTimeout(deadline);polling=false;pollController=null;schedulePoll(650)}}
+document.addEventListener('visibilitychange',()=>{clearTimeout(pollTimer);if(document.hidden){renderClock(null);if(pollController)pollController.abort();stopStream()}else if(!polling)schedulePoll(0)});window.addEventListener('pagehide',()=>{renderClock(null);clearTimeout(pollTimer);if(pollController)pollController.abort();stopStream()});window.addEventListener('pageshow',()=>{if(!polling)schedulePoll(0)});schedulePoll(0);
+let chatMemory=[],chatBusy=false,chatReady=false;
+function chatLine(who,text,mine=false){
+ const box=el('dialog'),line=document.createElement('p'),label=document.createElement('b');
+ label.textContent=who;line.append(label,document.createTextNode(text));if(mine)line.className='mine';
+ box.append(line);while(box.childElementCount>30)box.firstChild.remove();box.scrollTop=box.scrollHeight;
+}
+function clearChat(){
+ chatMemory=[];el('dialog').replaceChildren();el('chatText').value='';
+ chatLine('SmartCar',el('chatMode').value==='local'?'Frag mich nach meinen Sensoren oder sende „Hilfe“ für alle Befehle.':'Was möchtest du wissen? Ich kann Sensorwerte erklären. Die Steuerung bleibt lokal.');
+}
+function syncChat(ready){
+ chatReady=ready;const mode=el('chatMode'),cloud=mode.value==='openai';
+ mode.options[1].disabled=!ready;mode.options[1].textContent=ready?'OpenAI · KI':'OpenAI · Schlüssel fehlt';
+ el('quick').hidden=cloud;
+ el('chatNote').textContent=cloud?'OpenAI erhält deine Frage, bis zu zwei vorherige Gesprächspaare und aktuelle Sensorwerte. Keine Bilder. API-Nutzung kann Kosten verursachen.':
+ 'Lokale Befehle funktionieren ohne Internet.'+(ready?' Für freie Fragen wähle OpenAI.':' Für freie KI-Fragen fehlt der OpenAI-Schlüssel.');
+ el('chatSend').disabled=chatBusy||(cloud&&!ready);
+}
+el('chatMode').onchange=()=>{clearChat();syncChat(chatReady)};
+el('chatClear').onclick=clearChat;
+el('quick').onclick=e=>{if(!chatBusy&&e.target.tagName==='BUTTON'){el('chatText').value=e.target.textContent;el('chatForm').requestSubmit()}};
+el('chatForm').onsubmit=async e=>{
+ e.preventDefault();const text=el('chatText').value.trim(),mode=el('chatMode').value;
+ if(chatBusy||!text||el('chatSend').disabled)return;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
+ chatBusy=true;syncChat(chatReady);el('chatMode').disabled=el('chatClear').disabled=true;
+ chatLine('Du',text,true);el('chatText').value='';el('chatState').textContent='Antwort wird vorbereitet …';
+ try{
+  const result=await api('/v170/chat',{text,mode,history:chatMemory},controller.signal);
+  chatLine(mode==='local'?'SmartCar · Lokal':'SmartCar · OpenAI',result.reply);
+  if(mode==='local'&&result.reply.startsWith('PIN erforderlich'))openPinFromChat();
+  if(mode==='openai'){
+   chatMemory.push(text,result.reply.slice(0,500));
+   while(chatMemory.length>4||new TextEncoder().encode(JSON.stringify(chatMemory)).length>1600)chatMemory.splice(0,2);
+  }
+ }catch(err){chatLine('Hinweis',err.name==='AbortError'?'Zeitüberschreitung. Bitte Verbindung prüfen.':err.message)}
+ finally{clearTimeout(timeout);chatBusy=false;el('chatState').textContent='Bereit';el('chatMode').disabled=el('chatClear').disabled=false;syncChat(chatReady)}
+};
+clearChat();
+let tvData=null,tvBusy=false,tvFetch=false,editingTV='';
+const selectedTV=()=>tvData?.devices.find(d=>d.id===el('deviceList').value);
+function tvButton(label,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;
+}
+function setupTV(d){
+ editingTV=d?.id||'';el('tvSetup').hidden=false;el('tvName').value=d?.name||'';
+ el('tvKind').disabled=!!d;el('tvKind').value=d?.kind||'ir';el('tvIP').value=d?.ip||'';
+ el('tvDelete').hidden=!d;el('tvCancel').hidden=!selectedTV();el('tvKind').onchange();
+}
+function showTV(state,choose){
+ tvData=state;const list=el('deviceList'),old=choose||list.value;
+ list.replaceChildren(...state.devices.map(d=>new Option(d.name+' · '+(d.kind==='fire'?'WLAN':'IR'),d.id)));
+ if(state.devices.some(d=>d.id===old))list.value=old;
+ const d=selectedTV();list.disabled=!d;el('editTV').hidden=!d;
+ el('irTV').hidden=d?.kind!=='ir';el('fireTV').hidden=d?.kind!=='fire';
+ if(currentStick!==d?.id+'@'+d?.ip){
+  el('pinBox').hidden=true;
+  currentStick=d?.id+'@'+d?.ip;appItems=[];el('appLibrary').open=false;
+  el('appGrid').replaceChildren();el('appInfo').textContent='';el('findApp').value='';
+ }
+ if(!d){setupTV(null);return}
+ el('tvSetup').hidden=true;
+ if(d.kind==='fire'){
+  el('pad').replaceChildren(...state.fire.map(k=>tvButton(k,()=>tvPost('play',{key:k}))));return;
+ }
+ const keys=el('tvKey'),k=keys.value;
+ keys.replaceChildren(...state.keys.map(v=>new Option((d.keys.includes(v)?'✓ ':'')+v,v)));
+ keys.value=state.keys.includes(k)?k:state.keys.includes('Lauter')?'Lauter':state.keys[0];
+ el('tvModel').textContent=d.name;
+ const names={'Sender +':'Sender hoch','Sender −':'Sender runter'};
+ el('tvFunctions').replaceChildren(...['Lauter','Leiser','Stumm','Sender +','Sender −','Ein/Aus','Quelle'].filter(v=>state.keys.includes(v)).map(v=>{
+  const b=tvButton((d.keys.includes(v)?'✓ ':'')+(names[v]||v),()=>{keys.value=v;keys.onchange()});b.dataset.key=v;return b;
+ }));
+ keys.onchange=()=>{for(const b of el('tvFunctions').children)b.setAttribute('aria-pressed',String(keys.value===b.dataset.key))};
+ keys.onchange();
+ const panel=el('stations');panel.replaceChildren();
+ for(const [name,c] of Object.entries(d.channels).sort((a,b)=>Number(a[1].number)-Number(b[1].number))){
+  const row=document.createElement('div');row.className='bar';
+  const pick=tvButton(c.number+' · '+name+(c.ok?' + OK':''),()=>tvPost('play',{key:'tune',name}));
+  row.append(pick,tvButton('Ändern',()=>{el('station').value=name;el('slot').value=c.number;el('tvOK').checked=c.ok}),
+   tvButton('Entfernen',()=>{if(confirm(name+' entfernen?'))tvPost('remove',{name})}));panel.append(row);
+ }
+}
+function tickTV(s){
+ if(!s)return;
+ el('tvProgress').textContent=(s.remaining?s.remaining+' s · ':'')+s.result;
+ el('tvKey').disabled=el('tvForget').disabled=el('tvTest').disabled=!!s.remaining;
+ for(const b of el('tvFunctions').children)b.disabled=!!s.remaining;
+ el('tvStop').hidden=!s.remaining;el('tvLearn').disabled=!!s.remaining;
+ el('deviceList').disabled=!!s.remaining||!tvData?.devices.length;
+ if(!tvFetch&&!tvBusy&&tvData?.rev!==s.rev){
+  tvFetch=true;api('/v171/remote').then(d=>{if(!tvBusy&&(!tvData||d.rev>=tvData.rev))showTV(d)})
+  .catch(e=>el('tvFeedback').textContent=e.message).finally(()=>tvFetch=false);
+ }
+}
+async function tvPost(op,extra={}){
+ if(tvBusy)return;tvBusy=true;el('tvFeedback').textContent='Bitte warten …';
+ try{
+  const x=await api('/v171/remote',{id:el('deviceList').value,op,...extra});
+  el('tvFeedback').textContent=x.reply;
+  if(op!=='play')showTV(x.state,op==='add'?x.state.devices.at(-1)?.id:null);
+  tickTV(x.state);
+  if(op==='channel')el('tvChannel').reset();
+ }catch(e){el('tvFeedback').textContent=e.message}finally{tvBusy=false}
+}
+el('deviceList').onchange=()=>{el('tvFeedback').textContent='';el('tvChannel').reset();showTV(tvData)};
+el('tvKind').onchange=()=>el('tvIP').hidden=el('tvKind').value!=='fire';
+el('newTV').onclick=()=>setupTV(null);el('editTV').onclick=()=>setupTV(selectedTV());
+el('tvCancel').onclick=()=>el('tvSetup').hidden=true;
+el('tvSetup').onsubmit=e=>{e.preventDefault();tvPost(editingTV?'update':'add',{id:editingTV,name:el('tvName').value,kind:el('tvKind').value,ip:el('tvIP').value.trim()})};
+el('tvDelete').onclick=()=>{if(confirm('Gerät mit allen Tasten und Sendern löschen?'))tvPost('delete',{id:editingTV})};
+el('tvLearn').onclick=()=>{const key=el('tvKey').value;if(!selectedTV().keys.includes(key)||confirm('Taste neu anlernen?'))tvPost('learn',{key})};
+el('tvForget').onclick=()=>{if(confirm('Gespeicherte Taste entfernen?'))tvPost('forget',{key:el('tvKey').value})};
+el('tvStop').onclick=()=>tvPost('cancel');
+el('tvTest').onclick=()=>tvPost('play',{key:el('tvKey').value});
+el('tvChannel').onsubmit=e=>{e.preventDefault();tvPost('channel',{name:el('station').value,number:el('slot').value,ok:el('tvOK').checked})};
+el('fireConnect').onclick=()=>tvPost('play',{key:'connect'});
+el('fireDisconnect').onclick=()=>tvPost('play',{key:'disconnect'});
+let currentStick='',appItems=[],appPending=false;
+function renderApps(){
+ const q=el('findApp').value.trim().toLowerCase();
+ const found=appItems.filter(a=>(a.name+' '+a.id).toLowerCase().includes(q));
+ el('appGrid').replaceChildren(...found.map(a=>{
+  const b=tvButton(a.name,()=>appRequest(a));b.title=a.id;return b;
+ }));
+ el('appInfo').textContent=found.length+' von '+appItems.length+' startbaren Apps';
+}
+async function appRequest(app){
+ if(appPending||selectedTV()?.kind!=='fire')return;
+ const stick=currentStick;appPending=true;
+ el('listApps').disabled=true;el('appInfo').textContent=app?'Öffne '+app.name+' …':'Lese Apps vom Stick …';
+ try{
+  const x=await api('/v171/remote',{id:selectedTV().id,op:app?'launch':'apps',package:app?.id});
+  if(stick!==currentStick)return;
+  if(app){el('appInfo').textContent=x.reply;if(x.reply.startsWith('PIN erforderlich'))pinRequest()}
+  else{appItems=x.apps;renderApps()}
+ }catch(e){if(stick===currentStick)el('appInfo').textContent=e.message}
+ finally{el('listApps').disabled=false;appPending=false}
+}
+el('appLibrary').ontoggle=()=>{if(el('appLibrary').open&&!appItems.length)appRequest()};
+el('findApp').oninput=renderApps;el('listApps').onclick=()=>appRequest();
+el('toTV').onclick=()=>{
+ const d=tvData?.devices.find(x=>x.kind==='ir'&&x.name.toLowerCase()==='samsung')||tvData?.devices.find(x=>x.kind==='ir');
+ if(d)showTV(tvData,d.id);else {setupTV(null);el('tvName').value='Samsung'}
+ el('tvPanel').scrollIntoView({block:'start'});
+};
+let pinBusy=false;
+async function pinRequest(key){
+ if(pinBusy||selectedTV()?.kind!=='fire')return;
+ pinBusy=true;const stick=currentStick,box=el('pinBox'),info=el('pinInfo');
+ const controls=Array.from(el('pinPad').children);
+ for(const b of controls)b.disabled=true;
+ if(box.hidden){box.hidden=false;box.scrollIntoView({block:'center'})}
+ info.textContent=key?'Taste wird übertragen …':'Prüfe den Fire TV …';
+ try{
+  const x=await api('/v171/remote',{op:'pin_remote',id:selectedTV().id,key});
+  if(stick!==currentStick)return;
+  info.textContent=x.pending?'PIN-Abfrage aktiv · Eingabe am TV prüfen.':'Keine PIN-Abfrage aktiv. Bitte Anzeige am Fire TV prüfen.';
+  if(!x.pending&&el('appInfo').textContent.startsWith('PIN erforderlich'))el('appInfo').textContent='Bitte App-Start am Fire TV prüfen.';
+  for(const b of controls)b.disabled=!x.pending;
+ }catch(e){if(stick===currentStick)info.textContent=e.message}
+ finally{pinBusy=false}
+}
+function openPinFromChat(){
+ const fire=tvData?.devices.filter(d=>d.kind==='fire');
+ if(fire?.length===1){showTV(tvData,fire[0].id);pinRequest()}
+}
+for(const [key,label] of [['Hoch','↑'],['Links','←'],['OK','OK'],['Rechts','→'],['Zurück','Zurück'],['Runter','↓'],['Menü','Menü']]){
+ const b=tvButton(label,()=>pinRequest(key));b.setAttribute('aria-label',key);b.disabled=true;el('pinPad').append(b)
+}
+el('pinOpen').onclick=el('pinCheck').onclick=()=>pinRequest();
+el('pinClose').onclick=()=>el('pinBox').hidden=true;
+</script></body></html>
