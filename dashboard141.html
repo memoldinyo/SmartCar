@@ -96,6 +96,12 @@
 <section class="panel"><h2>Abstandsverlauf · letzte 60 s</h2><canvas id="chart" aria-label="Abstandsverlauf in Zentimetern"></canvas><p class="note">Ungültige Messungen und gesperrter Nahbereich werden als Lücke dargestellt. Kein Messwert im Blindbereich ist eine sichere Freigabe.</p></section>
 <section class="panel"><h2>LED-Matrix · 16 × 8</h2><input id="matrixtext" type="text" maxlength="80" placeholder="Laufschrift eingeben"><label for="matrixspeed">Scrolltempo: <span id="speedvalue">5</span>/10</label><input id="matrixspeed" type="range" min="1" max="10" value="5" oninput="document.getElementById('speedvalue').textContent=this.value"><div class="bar"><button class="primary" onclick="matrixText()">Text anzeigen</button><button onclick="led('off')">Aus</button></div><div class="bar sectionline"><button onclick="led('smile')">☺</button><button onclick="led('forward')">↑</button><button onclick="led('back')">↓</button><button onclick="led('left')">←</button><button onclick="led('right')">→</button><button onclick="matrixMode('heart')">♥ Herz</button><button onclick="matrixMode('blink')">♥ Blinken</button></div><p class="sub">Eigenes Pixelmuster – antippen zum Umschalten</p><div id="pixels" class="pixels"></div><div class="bar"><button onclick="matrixMode('pixels')">Muster anzeigen</button><button onclick="clearPixels()">Raster leeren</button></div><p class="note">Die Matrix-Ausrichtung wird aus deiner bestehenden Laufschrift übernommen. Das Pixelraster verwendet alle acht Zeilen; die Schrift bleibt unverändert.</p></section>
 </div><div class="stack"><section class="panel"><h2>Live-Sensordaten</h2><div class="metrics"><div class="metric"><small>Abstand · Rohwert</small><b id="distance">—</b><small>cm</small></div><div class="metric"><small>CPU-Temperatur</small><b id="temperature">—</b><small>°C</small></div><div class="metric"><small>CPU-Auslastung</small><b id="cpu">—</b><small>%</small></div><div class="metric"><small>RAM-Auslastung</small><b id="ram">—</b><small>%</small></div></div><p class="note" id="echoStatus"></p><p id="warning" class="warning"></p><button onclick="resetNear()">Nahbereichswarnung zurücksetzen</button><p class="note">Nur nach Sichtprüfung zurücksetzen.</p><div class="sectionline"><h2>Linienverfolgung</h2><div class="sensors" id="tracking"></div></div></section>
+<section class="panel"><h2>Akku · INA226</h2>
+<div class="metrics">
+<div class="metric"><small>Akkuspannung</small><b id="batteryV">—</b><small>V</small></div>
+<div class="metric"><small>Strom</small><b id="batteryA">—</b><small>A</small></div>
+<div class="metric"><small>Leistung</small><b id="batteryW">—</b><small>W</small></div>
+</div><p id="batteryStatus" class="note" role="status">Warte auf Messwerte …</p></section>
 <section class="panel" id="envpanel"><h2>Umgebungssensor · BME280</h2>
 <div class="metrics">
 <div class="metric"><small>Umgebungstemperatur</small><b id="envtemp">—</b><small>°C</small></div>
@@ -106,8 +112,29 @@
 <p id="envtime" class="note">Letzte erfolgreiche Messung: —</p>
 <p id="enverror" class="note"></p><p class="note">I²C 0x76 · Messintervall ca. 2 s</p></section>
 <section class="panel"><h2>OLED-Anzeige</h2><textarea id="oledtext" rows="4" maxlength="64" placeholder="Bis zu 4 kurze Zeilen"></textarea><div class="bar"><button onclick="oledSend()">Text anzeigen</button><button onclick="oledSend('SmartCar V2\n'+location.hostname+'\nOnline')">IP / Status</button><button onclick="oledSend('')">Leeren</button><button id="oledauto" onclick="toggleOled()">Auto-Status an</button></div><p class="note">Auto: IP-Adresse, CPU-Temperatur, Abstand; bei unsicherer Messung erscheint eine Warnung.</p></section>
-<section class="panel" id="irpanel"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Motoren und Servos bleiben immer gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Motoren und Servos bleiben deaktiviert. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
-<section class="panel"><h2>Letzte Aktion</h2><p id="message" role="status">Bereit</p><small>Lokales HTTP; nicht ins Internet freigeben.</small></section></div></div></main>
+<section class="panel" id="irpanel"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Fahrbefehle der IR-Fernbedienung sind gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Einzelradtests sind im Motorprüfstand verfügbar. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
+<section class="panel"><h2>Fahrsteuerung</h2>
+<label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
+<label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
+<div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
+<section class="panel"><h2>Ultraschallservo</h2><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Mit ±25 µs nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
+<fieldset id="radarControls" disabled><label>Servopuls (µs) <input id="radarValue" type="number" min="1000" max="2000" value="1500"></label>
+<div class="bar"><button id="radarMinus">−25 µs</button><button id="radarTest">Position testen</button><button id="radarPlus">+25 µs</button></div>
+<label>Position <select id="radarName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
+<div class="bar"><button id="radarSave">Position speichern</button><button id="radarRecall">Gespeicherte Position anfahren</button></div></fieldset>
+<p id="radarPoints"></p><p id="radarMsg" role="status"></p></section><section class="panel"><h2>Kameraservos</h2><label>Achse <select id="servoAxis"><option value="pan">Kamera links/rechts</option><option value="tilt">Kamera hoch/runter</option></select></label>
+<p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Mit ±25 µs nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
+<fieldset id="cameraControls" disabled><label>Servopuls (µs) <input id="cameraValue" type="number" min="1000" max="2000" value="1500"></label>
+<div class="bar"><button id="cameraMinus">−25 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+25 µs</button></div>
+<label>Position <select id="cameraName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
+<div class="bar"><button id="cameraSave">Position speichern</button><button id="cameraRecall">Gespeicherte Position anfahren</button></div></fieldset>
+<p id="cameraPoints"></p><p id="cameraMsg" role="status"></p></section><section class="panel"><h2>Motorprüfstand</h2><p>Ein Rad pro Impuls · 100 Hz. <label>Testdauer (ms) <input id="mbDuration" type="number" min="10" max="5000" step="10" value="250"></label> Vorwärts bedeutet Fahrtrichtung des Autos.</p>
+<label>Motorkanal <select id="mbMotor"><option>M1</option><option>M2</option><option>M3</option><option>M4</option></select></label>
+<label>Radposition <select id="mbPosition"><option>offen</option><option>vorne links</option><option>vorne rechts</option><option>hinten links</option><option>hinten rechts</option></select></label>
+<label>PWM (1–100 %) <input id="mbPwm" type="number" min="1" max="100" value="25"></label>
+<label><input id="mbInvert" type="checkbox"> Drehrichtung umkehren</label>
+<label><input id="mbReady" type="checkbox"> Räder frei und Motorversorgung direkt abschaltbar</label>
+<div class="bar"><button id="mbFwd" disabled>Vorwärts testen</button><button id="mbRev" disabled>Rückwärts testen</button><button id="mbSave" disabled>Kalibrierung speichern</button></div><button id="mbRetry" hidden>Motorprofile erneut laden</button><p role="status" id="mbMsg">Motorprofile werden geladen …</p></section><section class="panel"><h2>Letzte Aktion</h2><p id="message" role="status">Bereit</p><small>Lokales HTTP; nicht ins Internet freigeben.</small></section></div></div></main>
 <script>
 const el=id=>document.getElementById(id);let history=[],pixels=Array.from({length:8},()=>Array(16).fill(0)),auto=false,chartTime=0;el('host').textContent=location.host;el('netinfo').textContent='Zugriff: '+location.host;
 function msg(t){el('message').textContent=t}async function api(path,data,signal){let opts={cache:'no-store',signal};if(data!==undefined)opts={method:'POST',signal,headers:{'Content-Type':'application/json','X-SmartCar':'1'},body:JSON.stringify(data)};let r=await fetch(path,opts);if(r.status===401){location.replace('/login');throw Error('Nicht angemeldet')}let d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||('HTTP '+r.status));return d}async function action(path,data,success){try{await api(path,data);msg(success||'Befehl gesendet')}catch(e){msg(e.message)}}
@@ -153,6 +180,15 @@ el('video').addEventListener('error',()=>{stopStream();el('cameraPlaceholder').t
 function renderPerformance(p){if(perfBusy)return;perfState=p;if(!perfDirty&&!perfBusy&&(p.revision!==perfRev||!perfLoaded))loadPerfForm(p);el('actualfps').textContent=p.fps;el('actualres').textContent=p.actual?p.actual.join(' × '):'—';el('camstate').textContent=p.state;
 if(p.actual)el('screen').style.aspectRatio=p.actual.join(' / ');el('perferror').textContent=[p.error,p.config_error].filter(Boolean).join(' · ');el('aistat').textContent='Bildverarbeitungen: '+p.ai_count+(p.ai_last_ms===null?'':' · letzter Aufruf: '+p.ai_last_ms+' ms (inkl. Verarbeitung, nicht zwingend TensorFlow-Inferenzdauer)');el('pauseButton').textContent=p.settings.paused?'Kamera fortsetzen':'Kamera pausieren';el('photoButton').disabled=p.settings.paused||p.state!=='Live';syncStream(p.settings.paused)}
   const fields={envtemp:'temperature',envhumidity:'humidity',envpressure:'pressure',envdew:'dew_point'};
+  function renderBattery(b) {
+    for (const [id, key] of [['batteryV','voltage'], ['batteryA','current'], ['batteryW','power']]) {
+      el(id).textContent = b && b.online && Number.isFinite(b[key])
+        ? b[key].toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+    }
+    el('batteryStatus').textContent = b && b.online
+      ? 'Sensor online · Bei abgeklemmtem Akku sind die Messwerte ohne Aussage.'
+      : 'Keine aktuellen INA226-Messwerte';
+  }
   function renderEnvironment(s){
     const online=s.online===true;
     for(const id of Object.keys(fields)){
@@ -201,11 +237,11 @@ function renderClock(clock){
 }
 let pollTimer=null,polling=false,pollController=null;
 function schedulePoll(delay){clearTimeout(pollTimer);if(!document.hidden)pollTimer=setTimeout(poll,delay)}
-async function poll(){if(polling||document.hidden)return;polling=true;pollController=new AbortController();let controller=pollController,deadline=setTimeout(()=>controller.abort(),5000);try{let x=await api('/v142/status',undefined,controller.signal);if(!document.hidden){syncChat(!!x.chat_ready);renderClock(x.clock);renderSensors(x.sensors,x.system,x.performance);renderIR(x.ir);tickTV(x.remote);renderEnvironment(x.environment);renderPerformance(x.performance);
+async function poll(){if(polling||document.hidden)return;polling=true;pollController=new AbortController();let controller=pollController,deadline=setTimeout(()=>controller.abort(),5000);try{let x=await api('/v142/status',undefined,controller.signal);if(!document.hidden){syncChat(!!x.chat_ready);renderClock(x.clock);renderSensors(x.sensors,x.system,x.performance);renderIR(x.ir);tickTV(x.remote);renderBattery(x.battery);renderEnvironment(x.environment);renderPerformance(x.performance);
 el('pauseButton').disabled=x.system.record.active||perfBusy;
 el('perfform').querySelectorAll('button').forEach(b=>b.disabled=x.system.record.active||perfBusy)}}catch(e){if(!document.hidden){el('connection').textContent='Verbindung unterbrochen';el('connection').className='dangertext';el('irbackend').textContent='IR-Status nicht verfügbar';
 renderClock(null);
-renderEnvironment({online:false,error:'Verbindung unterbrochen'});
+renderBattery(null);renderEnvironment({online:false,error:'Verbindung unterbrochen'});
 for(const id of ['distance','temperature','cpu','ram','actualfps','actualres']) el(id).textContent='—';
 el('echoStatus').textContent='';el('warning').textContent='Keine aktuellen Sensordaten';
 el('tracking').replaceChildren(); lastTracking='';
@@ -383,4 +419,127 @@ for(const [key,label] of [['Hoch','↑'],['Links','←'],['OK','OK'],['Rechts','
 }
 el('pinOpen').onclick=el('pinCheck').onclick=()=>pinRequest();
 el('pinClose').onclick=()=>el('pinBox').hidden=true;
+let motorProfiles, motorBusy=false;
+function motorControls(){
+ const locked=motorBusy||!motorProfiles;
+ for(const id of ['mbMotor','mbPwm','mbPosition','mbInvert','mbSave'])el(id).disabled=locked;
+ for(const id of ['mbFwd','mbRev'])el(id).disabled=locked;
+}
+function showMotor(){
+ const p=motorProfiles[el('mbMotor').value];
+ el('mbPosition').value=p.position;el('mbInvert').checked=p.invert;el('mbPwm').value=p.pwm;
+}
+async function benchAction(op,direction){
+ if(motorBusy)return;
+ if(op==='pulse' && !el('mbReady').checked){
+   if(!confirm('Sind alle Räder frei und kannst du die Motorversorgung direkt abschalten? OK startet den kurzen Testimpuls.'))return;
+   el('mbReady').checked=true;
+ }
+ motorBusy=true;motorControls();
+ try{
+ const settings={position:el('mbPosition').value,invert:el('mbInvert').checked,pwm:Number(el('mbPwm').value)};
+ const r=await api('/motor-bench',{op,direction,settings,motor:el('mbMotor').value,bench:el('mbReady').checked,duration:Number(el('mbDuration').value)});
+ motorProfiles=r.profiles;
+ el('mbMsg').textContent=op==='save'?'Kalibrierung gespeichert.':'Impuls beendet. Radposition und Richtung am Fahrzeug prüfen.';
+ }catch(e){el('mbMsg').textContent=e.message}finally{motorBusy=false;motorControls()}
+}
+el('mbMotor').onchange=showMotor;el('mbReady').onchange=motorControls;
+el('mbFwd').onclick=()=>benchAction('pulse','vor');el('mbRev').onclick=()=>benchAction('pulse','zurück');el('mbSave').onclick=()=>benchAction('save');
+async function loadMotorProfiles(){
+ el('mbRetry').hidden=true;
+ try{
+   const r=await api('/motor-bench');motorProfiles=r.profiles;showMotor();
+   el('mbMsg').textContent='Bereit für einen Einzelradtest.';
+ }catch(e){
+   motorProfiles=null;el('mbMsg').textContent='Motorprofile: '+e.message;el('mbRetry').hidden=false;
+ }finally{motorControls()}
+}
+el('mbRetry').onclick=loadMotorProfiles;loadMotorProfiles();
+function bindServo(prefix, axis){
+ const field=suffix=>el(prefix+suffix);
+ async function radarRequest(op,delta=0){
+ const box=field('Controls'), input=field('Value');
+ if(axis)axis.disabled=true;
+ const names=axis?.value==='tilt'?['Hoch','Mitte','Runter']:['Links','Mitte','Rechts'];
+ if(!op){field('Name').replaceChildren(...names.map(k=>new Option(k,k)));field('Name').value='Mitte';input.value=1500}
+ box.disabled=true;
+ try{
+  const value=Number(input.value)+delta;
+  const r=await api(!axis?'/radar-servo':'/camera-servo/'+axis.value,op?{op,value,name:field('Name').value}:undefined);
+  if(r.last!==null)input.value=r.last;
+  field('Points').textContent=names.map(k=>k+' '+(r.points[k]?r.points[k]+' µs':'offen')).join(' · ');
+  field('Msg').textContent=op==='save'?'Gespeichert.':op?'Servopuls ausgegeben. Blickrichtung prüfen.':'Bereit.';
+ }catch(e){field('Msg').textContent=e.message}finally{box.disabled=false;if(axis)axis.disabled=false}
+}
+field('Minus').onclick=()=>radarRequest('move',-25);
+field('Plus').onclick=()=>radarRequest('move',25);
+field('Test').onclick=()=>radarRequest('move');
+field('Save').onclick=()=>radarRequest('save');
+field('Recall').onclick=()=>radarRequest('recall');
+if(axis)axis.onchange=()=>radarRequest();
+radarRequest();
+}
+bindServo('radar',null);bindServo('camera',el('servoAxis'));
+el('driveSpeed').oninput=e=>el('drivePercent').textContent=e.target.value+' %';
+let driveBusy=false, held=null;
+async function endHold(){
+ const h=held;
+ if(!h)return;
+ held=null;
+ clearTimeout(h.timer);
+ if(h.token){
+  try{await api('/drive/hold',{op:'release',token:h.token})}catch{}
+ }
+}
+async function beginHold(direction){
+ if(held||driveBusy)return;
+ const h={}; held=h;
+ try{
+  const {token}=await api('/drive/hold',{op:'prepare'});
+  h.token=token;
+  if(held!==h){await api('/drive/hold',{op:'release',token});return}
+  async function refresh(){
+   if(held!==h)return;
+   try{await api('/drive/hold',{op:'refresh',token});if(held===h)h.timer=setTimeout(refresh,120)}
+   catch(e){if(held===h){el('driveMsg').textContent=e.message;endHold()}}
+  }
+  h.timer=setTimeout(refresh,120);
+  el('driveMsg').textContent='Haltefahrt aktiv';
+  await api('/drive',{direction,speed:Number(el('driveSpeed').value),token});
+  el('driveMsg').textContent='Haltefahrt beendet.';
+ }catch(e){el('driveMsg').textContent=e.message}
+ finally{if(held===h)endHold()}
+}
+window.addEventListener('blur',endHold);
+window.addEventListener('pagehide',endHold);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endHold()});
+el('driveHold').onchange=()=>{endHold();el('driveDuration').disabled=el('driveHold').checked};
+
+for(const [direction,label] of [['vor-links','↖ Vor links'],['vor','↑ Vorwärts'],['vor-rechts','↗ Vor rechts'],['links','↶ Links drehen'],['stopp','Stopp'],['rechts','↷ Rechts drehen'],['zurück-links','↙ Zurück links'],['zurück','↓ Rückwärts'],['zurück-rechts','↘ Zurück rechts']]){
+ const button=document.createElement('button');button.textContent=label;
+ if(direction!=='stopp'){
+  button.style.touchAction='none';
+  button.onpointerdown=e=>{
+   if(el('driveHold').checked&&e.isPrimary&&e.button===0){
+    button.setPointerCapture(e.pointerId);beginHold(direction)
+   }
+  };
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=endHold;
+  button.onkeydown=e=>{
+   if(el('driveHold').checked&&[' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)beginHold(direction)}
+  };
+  button.onkeyup=e=>{if([' ','Enter'].includes(e.key))endHold()};
+  button.onblur=endHold;
+ }
+ button.onclick=async()=>{
+  if(direction==='stopp')endHold();
+  else if(el('driveHold').checked)return;
+  if(driveBusy&&direction!=='stopp')return;
+  if(direction!=='stopp')driveBusy=true;
+  try{await api('/drive',{direction,speed:Number(el('driveSpeed').value),duration:Number(el('driveDuration').value)});el('driveMsg').textContent=direction==='stopp'?'Stopp angefordert.':'Fahrschritt beendet.'}
+  catch(e){el('driveMsg').textContent=e.message}
+  finally{if(direction!=='stopp')driveBusy=false}
+ };
+ el('drivePad').append(button);
+}
 </script></body></html>

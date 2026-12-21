@@ -20,9 +20,9 @@ HOME = Path('/home/pi')
 SERVICE = 'smartcar.service'
 FILES = ('app.py', 'dashboard14.py', 'dashboard14.html', 'dashboard141.py',
          'dashboard141.html', 'environment_monitor.py', 'extras.py', 'ir141.py',
-         'ledtext.py', 'login14.html', 'matrix.py', 'upgrade.py', 'performance142.py', 'wave_gesture.py','smartchat.py','remotes.py')
+         'ledtext.py', 'login14.html', 'matrix.py', 'upgrade.py', 'performance142.py', 'wave_gesture.py','smartchat.py','remotes.py','battery_monitor.py','motor_bench.py','radar_servo.py')
 NEW_FILE = 'performance142.py'
-OPTIONAL_BEFORE = {NEW_FILE, 'wave_gesture.py', 'smartchat.py', 'remotes.py'}
+OPTIONAL_BEFORE = {NEW_FILE, 'wave_gesture.py', 'smartchat.py', 'remotes.py', 'battery_monitor.py','motor_bench.py','radar_servo.py'}
 
 
 def run(*args):

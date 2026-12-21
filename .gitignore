@@ -7,3 +7,6 @@ media14/
 *.img
 *.pem
 *.key
+node_modules/
+*.tflite
+*.sock

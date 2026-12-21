@@ -8,6 +8,10 @@ from flask import request, jsonify, send_file
 import dashboard14 as d
 from ir141 import Receiver
 app=d.app
+from motor_bench import register as register_motor_bench
+register_motor_bench(app)
+from radar_servo import register as register_radar_servo
+register_radar_servo(app)
 HERE=Path(__file__).resolve().parent
 PHOTO=d.media/'ir-photo.jpg'
 
@@ -99,6 +103,7 @@ def ir_photo():
     return send_file(str(PHOTO),as_attachment=True,download_name='smartcar-ir.jpg')
 
 import environment_monitor as env
+import battery_monitor
 
 @app.route('/v141/environment')
 def environment_status():
@@ -167,7 +172,7 @@ def combined_status():
     return jsonify(clock=pi_clock(), remote=devices.progress(), chat_ready=bool(smartchat.key()),
                    sensors=dict(d.base.sensor_data, vision_info=d.base.vision_status()),
                    system=d.system_snapshot(), ir=ir_snapshot(),
-                   environment=env.snapshot(), performance=d.base.camera.status())
+                   battery=battery_monitor.snapshot(), environment=env.snapshot(), performance=d.base.camera.status())
 
 
 @app.route('/v142/performance', methods=['POST'])
@@ -188,6 +193,7 @@ def set_performance():
 
 def report_startup():
     # One diagnostic line without credentials, camera data or IR key codes.
+    print('INA226:', battery_monitor.snapshot(), flush=True)
     print('SmartCar 1.7.2 | BME280={} IR={} sensors={} camera={}'.format(
         env.snapshot()['online'], ir.status()['ready'],
         bool(d.base.sensor_data), d.base.camera.status()['state']), flush=True)
@@ -197,6 +203,7 @@ if __name__=='__main__':
     def shutdown(signum,frame): raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,shutdown)
     workers=list(d.base.workers)+[threading.Thread(target=d.extra_worker,daemon=True),threading.Thread(target=ir.run,daemon=True),threading.Thread(target=env.run,args=(d.base.running,),daemon=True)]
+    workers.append(threading.Thread(target=battery_monitor.run, args=(d.base.running,), daemon=True))
     d.recording['ready']=(d.media/'recording.avi').exists()
     try:
         for w in workers: w.start()

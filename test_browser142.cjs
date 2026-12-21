@@ -15,9 +15,26 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
   const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
     state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
-  const powerCalls=[];
+  const powerCalls=[], holdOps=[]; let stopTestDrive;
   await page.route('**/*',async r=>{
     const url=new URL(r.request().url());
+    if(url.pathname==='/drive/hold'){
+      const {op}=r.request().postDataJSON();holdOps.push(op);
+      if(op==='release' && stopTestDrive)stopTestDrive();
+      return r.fulfill({json:{ok:true,token:'test'}});
+    }
+    if(url.pathname==='/drive'){
+      if(r.request().postDataJSON().token){
+        await new Promise(resolve=>stopTestDrive=resolve);
+        return r.fulfill({json:{ok:true}});
+      }
+      assert.deepEqual(r.request().postDataJSON(),{direction:'vor',speed:100,duration:870});
+      return r.fulfill({json:{ok:true}});
+    }
+    if(url.pathname==='/camera-servo/pan')return r.fulfill({json:{ok:true,points:{},last:null}});
+    if(url.pathname==='/camera-servo/tilt')return r.fulfill({json:{ok:true,points:{Mitte:1525},last:1525}});
+    if(url.pathname==='/radar-servo')return r.fulfill({json:{ok:true,points:{},last:null}});
+    if(url.pathname==='/motor-bench')return r.fulfill({json:{ok:true,profiles:{M1:{position:'offen',pwm:25,invert:false}}}});
     if(url.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
     if(url.pathname.startsWith('/v14/power/')){
       powerCalls.push([url.pathname,r.request().postDataJSON().confirm]);
@@ -168,6 +185,26 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.waitForFunction(()=>document.querySelector('#powerInfo').textContent.startsWith('Herunterfahren angefordert'));
   assert.ok(await buttons.first().isDisabled());
   assert.deepEqual(powerCalls,[['/v14/power/reboot','reboot'],['/v14/power/poweroff','poweroff']]);
+  assert.ok(await page.locator('#mbFwd').isEnabled());
+  assert.ok(await page.locator('#mbRev').isEnabled());
+  page.once('dialog',d=>d.dismiss());await page.click('#mbFwd');
+  assert.equal(await page.locator('#mbReady').isChecked(),false);
+  page.once('dialog',d=>d.accept());await page.click('#mbRev');
+  await page.waitForFunction(()=>document.querySelector('#mbMsg').textContent.startsWith('Impuls beendet'));
+  assert.ok(await page.locator('#mbReady').isChecked());
+  await page.selectOption('#servoAxis','tilt');
+  await page.waitForFunction(()=>document.querySelector('#cameraPoints').textContent.includes('Hoch') && document.querySelector('#cameraValue').value==='1525');
+  await page.fill('#driveDuration','870');await page.locator('#driveSpeed').fill('100');
+  await page.getByRole('button',{name:'↑ Vorwärts',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Fahrschritt beendet.');
+  assert.match(await page.textContent('#radarPoints'),/Links/);
+  await page.check('#driveHold');
+  const forward=page.getByRole('button',{name:'↑ Vorwärts',exact:true});
+  await forward.focus();await page.keyboard.down('Space');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Haltefahrt aktiv');
+  await page.waitForTimeout(330);await page.keyboard.up('Space');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Haltefahrt beendet.');
+  assert.equal(holdOps[0],'prepare');assert.ok(holdOps.includes('refresh'));assert.equal(holdOps.at(-1),'release');
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   console.log({width,polls,maxPending,writes,errors});
   await page.close();
