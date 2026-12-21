@@ -58,6 +58,12 @@
 .joystick .down{bottom:8%;left:50%;transform:translateX(-50%)}
 .joystick .left{left:10%;top:50%;transform:translateY(-50%)}
 .joystick .right{right:10%;top:50%;transform:translateY(-50%)}
+.camera-preview [data-camera-detail]{display:none}
+@media(max-width:850px){
+ .camera-preview > .stack{display:contents}
+ .camera-preview #liveCamera{order:-2}
+ .camera-preview #drivePanel,.camera-preview #radarPanel{order:-1}
+}
 </style></head>
 <body><main><header><div><div class="sub">ROBOTICS / CONTROL CENTER</div><h1>SmartCar V2 <small>1.8.0</small></h1><small id="host"></small><div class="note" id="driveLock">Motoren und Servos gesperrt</div></div>
 <div class="pi-clock" role="group" aria-label="Datum und Uhrzeit des Raspberry Pi">
@@ -72,7 +78,7 @@
 <button type="button" data-view="devices" aria-pressed="false">Geräte</button>
 <button type="button" data-view="system" aria-pressed="false">System</button>
 </nav><div class="layout"><div class="stack">
-<section class="panel" data-panel="camera"><h2>Live-Kamera &amp; Bilderkennung</h2><div class="screen" id="screen"><img id="video" alt="Kamera-Livebild" hidden><span id="cameraPlaceholder" class="sub">Kamera verbindet …</span></div><p id="visioninfo" class="sub" role="status">Livebild</p><div id="waveHelp" class="note" hidden><strong>Winktest · Antrieb gesperrt</strong><div class="waveLegend"><span style="--joint:#39d3ff">Schulter</span><span style="--joint:#ffc139">Ellenbogen</span><span style="--joint:#ff63be">Handgelenk</span></div>Hand auf Schulterhöhe heben. Sobald der grüne Ring erscheint, etwa zwei Sekunden seitlich winken. Der grüne Rahmen zeigt die erkannte Person. Die Richtung gilt für das Kamerabild.</div><div class="bar" id="modes"><button data-mode="normal" onclick="vision('normal')">Normal</button><button data-mode="face" onclick="vision('face')">Gesichter</button><button data-mode="qr" onclick="vision('qr')">QR-Code</button><button data-mode="object" onclick="vision('object')">KI-Objekte</button><button data-mode="wave" onclick="vision('wave')">Winken</button><button data-mode="color" onclick="color()">Farbe</button><select id="color" aria-label="Erkennungsfarbe" onchange="color()"><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="yellow">Gelb</option></select></div><div class="bar sectionline"><button onclick="full()">Vollbild</button><button id="photoButton" onclick="location.href='/v14/photo'">Foto laden</button><button id="pauseButton" onclick="toggleCamera()">Kamera pausieren</button><button id="recstart" onclick="record('start')">● Aufnahme</button><button id="recstop" onclick="record('stop')" disabled>■ Stopp</button><button id="recfile" onclick="location.href='/v14/video-file'" disabled>Video laden</button></div><p class="note" id="recstatus">AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB. Letzte fertige Aufnahme wird ersetzt.</p></section>
+<section class="panel" id="liveCamera" data-panel="camera drive radar"><h2 id="liveCameraTitle">Live-Kamera &amp; Bilderkennung</h2><div class="screen" id="screen"><img id="video" alt="Kamera-Livebild" hidden><span id="cameraPlaceholder" class="sub">Kamera verbindet …</span></div><p id="visioninfo" class="sub" role="status">Livebild</p><div id="waveHelp" data-camera-detail class="note" hidden><strong>Winktest · Antrieb gesperrt</strong><div class="waveLegend"><span style="--joint:#39d3ff">Schulter</span><span style="--joint:#ffc139">Ellenbogen</span><span style="--joint:#ff63be">Handgelenk</span></div>Hand auf Schulterhöhe heben. Sobald der grüne Ring erscheint, etwa zwei Sekunden seitlich winken. Der grüne Rahmen zeigt die erkannte Person. Die Richtung gilt für das Kamerabild.</div><div class="bar" id="modes" data-camera-detail><button data-mode="normal" onclick="vision('normal')">Normal</button><button data-mode="face" onclick="vision('face')">Gesichter</button><button data-mode="qr" onclick="vision('qr')">QR-Code</button><button data-mode="object" onclick="vision('object')">KI-Objekte</button><button data-mode="wave" onclick="vision('wave')">Winken</button><button data-mode="color" onclick="color()">Farbe</button><select id="color" aria-label="Erkennungsfarbe" onchange="color()"><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="yellow">Gelb</option></select></div><div class="bar sectionline" data-camera-detail><button onclick="full()">Vollbild</button><button id="photoButton" onclick="location.href='/v14/photo'">Foto laden</button><button id="pauseButton" onclick="toggleCamera()">Kamera pausieren</button><button id="recstart" onclick="record('start')">● Aufnahme</button><button id="recstop" onclick="record('stop')" disabled>■ Stopp</button><button id="recfile" onclick="location.href='/v14/video-file'" disabled>Video laden</button></div><p class="note" id="recstatus" data-camera-detail>AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB. Letzte fertige Aufnahme wird ersetzt.</p></section>
 <section class="panel" id="talk" data-panel="devices">
 <div class="talkHead"><h2>SmartCar-Chat</h2><select id="chatMode" aria-label="Antwortmodus"><option value="local">Lokal · Pi</option><option value="openai" disabled>OpenAI · Schlüssel fehlt</option></select></div>
 <p class="note" id="chatNote">Lokale Befehle funktionieren ohne Internet. Für freie KI-Fragen fehlt der OpenAI-Schlüssel.</p>
@@ -138,7 +144,7 @@
 <p id="enverror" class="note"></p><p class="note">I²C 0x76 · Messintervall ca. 2 s</p></section>
 <section class="panel" data-panel="devices"><h2>OLED-Anzeige</h2><textarea id="oledtext" rows="4" maxlength="64" placeholder="Bis zu 4 kurze Zeilen"></textarea><div class="bar"><button onclick="oledSend()">Text anzeigen</button><button onclick="oledSend('SmartCar V2\n'+location.hostname+'\nOnline')">IP / Status</button><button onclick="oledSend('')">Leeren</button><button id="oledauto" onclick="toggleOled()">Auto-Status an</button></div><p class="note">Auto: IP-Adresse, CPU-Temperatur, Abstand; bei unsicherer Messung erscheint eine Warnung.</p></section>
 <section class="panel" id="irpanel" data-panel="devices"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Fahrbefehle der IR-Fernbedienung sind gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel" data-panel="system"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Einzelradtests sind im Motorprüfstand verfügbar. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
-<section class="panel" data-panel="drive"><h2>Fahrsteuerung</h2>
+<section class="panel" id="drivePanel" data-panel="drive"><h2>Fahrsteuerung</h2>
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
 <label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
 <div id="driveKeysControls" hidden>
@@ -146,7 +152,7 @@
 <p id="driveKeysHelp" class="note">Pfeiltasten zum Fahren · Esc zum Stoppen. Die Einstellung gilt für diesen Browser.</p>
 </div>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
-<section class="panel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
+<section class="panel" id="radarPanel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
 <div class="servo-gauge" id="radarGauge" aria-hidden="true" data-unset></div>
 <div class="gauge-scale"><span>0° links</span><span>90°</span><span>180° rechts</span></div>
 <form id="radarAngleForm">
@@ -618,6 +624,9 @@ function angleAt(pulse,[start,center,end]){
  return Math.max(0,Math.min(180,angle));
 }
 function setView(view){
+ const cameraPreview=view==='drive'||view==='radar';
+ document.querySelector('.layout').classList.toggle('camera-preview',cameraPreview);
+ el('liveCameraTitle').textContent=cameraPreview?'Live-Kamera':'Live-Kamera & Bilderkennung';
  document.querySelectorAll('[data-view]').forEach(button=>{
   button.setAttribute('aria-pressed',String(button.dataset.view===view));
  });

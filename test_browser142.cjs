@@ -313,6 +313,12 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.reload();
   await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Ultraschall',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#radarAngle').disabled);
+  await page.waitForSelector('#video:visible');
+  assert.equal(await page.locator('#modes').isVisible(),false);
+  assert.ok(await page.locator('#chart').isVisible());
+  if(width===390){
+    assert.ok((await page.locator('#liveCamera').boundingBox()).y < (await page.locator('#radarPanel').boundingBox()).y);
+  }
   assert.equal(await joystick.isVisible(),false);
   await page.fill('#radarAngle','135');
   await page.getByRole('button',{name:'Winkel anfahren'}).click();
@@ -327,6 +333,7 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Temperatur',exact:true}).click();
   assert.ok(await page.locator('#envpanel').isVisible());
   assert.equal(await page.locator('#radarAngle').isVisible(),false);
+  assert.equal(await page.locator('#video').getAttribute('src'),null);
   await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Kamera',exact:true}).click();
   await page.fill('#cameraSensitivity','18');
   await joystick.press('ArrowRight');
@@ -348,6 +355,12 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const driving=page.locator('[data-view="drive"]');
   await driving.click();
+  await page.waitForSelector('#video:visible');
+  assert.ok(await page.locator('#drivePad').isVisible());
+  assert.equal(await page.locator('#modes').isVisible(),false);
+  if(width===390){
+    assert.ok((await page.locator('#liveCamera').boundingBox()).y < (await page.locator('#drivePanel').boundingBox()).y);
+  }
   const initialDriveCount=driveCommands.length;
   const keyboardToggle=page.locator('#driveKeyboard');
   assert.equal(await keyboardToggle.isChecked(),false);

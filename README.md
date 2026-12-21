@@ -13,7 +13,7 @@ Die Fotos zeigen den Projektaufbau in verschiedenen Ausbaustufen. Die Screenshot
 
 ### Dashboard 1.8.0
 
-Die Übersicht zeigt alle Bereiche. Die Reiter Kamera, Ultraschall, Temperatur, Fahren, Geräte und System zeigen die zugehörigen Bedienfelder. Der Browser ruft das Kamerabild in der Übersicht und im Kamerareiter ab.
+Die Übersicht zeigt alle Bereiche. Die Reiter Kamera, Ultraschall, Temperatur, Fahren, Geräte und System zeigen die zugehörigen Bedienfelder. Der Browser ruft dasselbe Livebild in der Übersicht und in den Reitern Kamera, Fahren und Ultraschall ab.
 
 Der Ultraschallregler ordnet den gespeicherten Positionen Links, Mitte und Rechts die Winkel 0°, 90° und 180° zu. Dazwischen rechnet die Oberfläche den Puls abschnittsweise um. Die Anzeige ist ein aus dem Puls abgeleiteter Sollwinkel. Beim Loslassen des Reglers oder über die Grad-Eingabe fährt der Servo die Position an.
 
