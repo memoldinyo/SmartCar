@@ -1,4 +1,4 @@
-"""Calibration of the ultrasonic sensor pan servo on BCM 5."""
+"""Calibration of the ultrasonic sensor and camera servos."""
 import json
 import threading
 import time
@@ -6,9 +6,8 @@ from pathlib import Path
 from flask import jsonify, request
 
 PROFILE = Path(__file__).with_name('.smartcar-radar.json')
-LIMITS_PROFILE = PROFILE.with_name('.smartcar-radar-limits.json')
 DEFAULT_LIMITS = (1000, 2000)
-RADAR_RANGE = (500, 2500)
+PULSE_RANGE = (500, 2500)
 NAMES = ('Links', 'Mitte', 'Rechts')
 LOCK = threading.Lock()
 AXES = {'radar': (5, PROFILE, NAMES),
@@ -21,9 +20,11 @@ def valid(value, limits=DEFAULT_LIMITS):
     return type(value) is int and limits[0] <= value <= limits[1]
 
 
-def radar_limits(data):
+def parse_limits(data):
+    if not isinstance(data, dict):
+        raise ValueError('Pulsgrenzen prüfen.')
     lower, upper = data.get('min'), data.get('max')
-    if not (valid(lower, RADAR_RANGE) and valid(upper, RADAR_RANGE)
+    if not (valid(lower, PULSE_RANGE) and valid(upper, PULSE_RANGE)
             and lower < upper and lower <= 1500 <= upper):
         raise ValueError('Grenzen zwischen 500 und 2500 µs wählen. 1500 µs muss im Bereich liegen.')
     return lower, upper
@@ -54,12 +55,13 @@ def register(app):
         if axis not in AXES:
             return jsonify(ok=False,error='Achse unbekannt.'),404
         pin, profile, names = AXES[axis]
+        limits_profile = profile.with_name(f'{profile.stem}-limits.json')
         if not LOCK.acquire(False):
             return jsonify(ok=False,error='Servo beschäftigt.'),409
         try:
             limits = DEFAULT_LIMITS
-            if axis == 'radar' and LIMITS_PROFILE.exists():
-                limits = radar_limits(json.loads(LIMITS_PROFILE.read_text()))
+            if limits_profile.exists():
+                limits = parse_limits(json.loads(limits_profile.read_text()))
             points = json.loads(profile.read_text()) if profile.exists() else {}
             if not isinstance(points,dict) or any(k not in names or not valid(v, limits) for k,v in points.items()):
                 raise ValueError('Servoprofil prüfen.')
@@ -68,12 +70,12 @@ def register(app):
                 if not isinstance(b,dict):
                     raise ValueError('Eingabe prüfen.')
                 op, value, name = b.get('op'), b.get('value'), b.get('name')
-                if op == 'limits' and axis == 'radar':
-                    limits = radar_limits(b)
+                if op == 'limits':
+                    limits = parse_limits(b)
                     if any(not valid(saved, limits) for saved in points.values()):
                         raise ValueError('Gespeicherte Positionen zuerst in den neuen Bereich verschieben.')
                     data = dict(min=limits[0], max=limits[1])
-                    save_profile(LIMITS_PROFILE, data)
+                    save_profile(limits_profile, data)
                     return jsonify(ok=True, points=points, last=last_commands.get(axis), limits=data)
                 if op == 'recall' and name in names:
                     value = points.get(name)
@@ -92,8 +94,7 @@ def register(app):
                 else:
                     raise ValueError('Position zuerst anfahren und am Fahrzeug prüfen.')
             result = dict(ok=True, points=points, last=last_commands.get(axis))
-            if axis == 'radar':
-                result['limits'] = dict(min=limits[0], max=limits[1])
+            result['limits'] = dict(min=limits[0], max=limits[1])
             return jsonify(result)
         except ValueError as exc:
             return jsonify(ok=False,error=str(exc)),400

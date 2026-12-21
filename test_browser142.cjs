@@ -12,7 +12,7 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   page.on('pageerror',e=>errors.push(String(e)));
   let tv={devices:[],keys:['2','4','OK','Lauter','Leiser','Stumm','Sender +','Sender −'],fire:['Home','Zurück','OK'],rev:0,result:'',remaining:0};
   let chatReady=false;
-  let radarLimits={min:1000,max:2000};
+  const servoLimits=new Map();
   let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
   const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
     state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
@@ -35,12 +35,10 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
     if(url.pathname.startsWith('/camera-servo/') || url.pathname==='/radar-servo'){
       const tilt=url.pathname.endsWith('/tilt');
       const command=r.request().postDataJSON();
-      if(url.pathname==='/radar-servo'){
-        if(command?.op==='limits')radarLimits={min:command.min,max:command.max};
-        const last=command?.op==='move'?command.value:null;
-        return r.fulfill({json:{ok:true,points:{},last,limits:radarLimits}});
-      }
-      return r.fulfill({json:{ok:true,points:tilt?{Mitte:1525}:{},last:command?.value??(tilt?1525:null)}});
+      if(command?.op==='limits')servoLimits.set(url.pathname,{min:command.min,max:command.max});
+      const limits=servoLimits.get(url.pathname)??{min:1000,max:2000};
+      const last=command?.op==='move'?command.value:(tilt?1525:null);
+      return r.fulfill({json:{ok:true,points:tilt?{Mitte:1525}:{},last,limits}});
     }
     if(url.pathname==='/motor-bench')return r.fulfill({json:{ok:true,profiles:{M1:{position:'offen',pwm:25,invert:false}}}});
     if(url.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
@@ -227,6 +225,24 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.click('#radarPlus');
   await page.waitForFunction(()=>document.querySelector('#radarValue').value==='2100');
   assert.equal(await page.locator('#cameraValue').getAttribute('max'),'2000');
+  await page.fill('#cameraMin','875');
+  await page.fill('#cameraMax','2250');
+  await page.click('#cameraLimits');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').max==='2250');
+  await page.fill('#cameraStep','200');
+  await page.fill('#cameraValue','2100');
+  await page.click('#cameraPlus');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').value==='2250');
+  await page.selectOption('#servoAxis','pan');
+  await page.waitForFunction(()=>document.querySelector('#cameraMax').value==='2000');
+  await page.fill('#cameraMin','950');
+  await page.fill('#cameraMax','2075');
+  await page.click('#cameraLimits');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').max==='2075');
+  await page.selectOption('#servoAxis','tilt');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').min==='875');
+  assert.equal(await page.inputValue('#radarMax'),'2100');
+
   await page.fill('#driveDuration','870');await page.locator('#driveSpeed').fill('100');
   await page.getByRole('button',{name:'↑ Vorwärts',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Fahrschritt beendet.');
