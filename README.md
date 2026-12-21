@@ -25,6 +25,8 @@ Den Kamera-Joystick ziehen und loslassen oder mit den Pfeiltasten bedienen. Die 
 
 ## Fahren und kalibrieren
 
+Im Reiter **Fahren** steuern die Pfeiltasten oder W/A/S/D vorwärts, rückwärts, links und rechts. Im Impulsmodus löst jeder neue Tastendruck einen Fahrschritt aus. Im Haltemodus fährt das Fahrzeug bis zum Loslassen. Esc sendet Stopp. Beim Bearbeiten eines Eingabefelds werden Richtungstasten für das Feld verwendet.
+
 1. **Räder zuordnen.** Fahrzeug aufbocken, alle Räder freistellen und die Motorversorgung abschaltbar halten. Im Motorprüfstand M1 bis M4 jeweils kurz testen. Position aus Fahrzeugsicht auswählen, bei Bedarf die Drehrichtung umkehren und jedes Rad speichern. Erst mit vier verschiedenen Radpositionen ist die gemeinsame Fahrt möglich.
 2. **Geradeauslauf abgleichen.** Mit niedriger PWM beginnen. Die gespeicherten Werte legen das Verhältnis zwischen den Rädern fest. Bei 80 und 100 als Radwerten und 50 % Fahrgeschwindigkeit erhalten die Räder beispielsweise 40 und 50 % PWM. Die Prozentangabe beschreibt das Steuersignal. Die tatsächliche Geschwindigkeit hängt von Last und Versorgung ab.
 3. **Fahrmodus wählen.** Ein Klick fährt 10 bis 5000 ms in Schritten von 10 ms. Im Haltemodus die Richtung per Maus, Touch oder fokussierter Taste mit Leertaste bzw. Enter halten. Loslassen, Fokusverlust oder Stopp beenden die Haltefahrt. Ohne Erneuerung verfällt die Freigabe nach 600 ms. Die diagonalen Pfeile treiben jeweils eine Seite an, die Drehpfeile beide Seiten gegenläufig.

@@ -141,6 +141,7 @@
 <section class="panel" data-panel="drive"><h2>Fahrsteuerung</h2>
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
 <label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
+<p id="driveKeysHelp" class="note" hidden>Pfeiltasten oder W/A/S/D zum Fahren · Esc zum Stoppen.</p>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
 <section class="panel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
 <div class="servo-gauge" id="radarGauge" aria-hidden="true" data-unset></div>
@@ -623,7 +624,9 @@ function setView(view){
  document.querySelectorAll('.layout > .stack').forEach(stack=>{
   stack.hidden=!Array.from(stack.children).some(panel=>!panel.hidden);
  });
- if(view!=='drive'&&view!=='overview')endHold();
+ el('driveKeysHelp').hidden=view!=='drive';
+ if(view==='overview')endKeyboardHold();
+ else if(view!=='drive')endHold();
  if(perfState)syncStream(perfState.settings.paused);
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>setView(button.dataset.view));
@@ -750,19 +753,23 @@ joystick.onkeydown=e=>{
 };
 
 el('driveSpeed').oninput=e=>el('drivePercent').textContent=e.target.value+' %';
-let driveBusy=false, held=null;
-async function endHold(){
+let driveBusy=false, held=null, pendingHold=Promise.resolve();
+async function endHold(owner){
  const h=held;
- if(!h)return;
+ if(!h || (owner!==undefined && owner!==h.owner))return;
  held=null;
  clearTimeout(h.timer);
  if(h.token){
   try{await api('/drive/hold',{op:'release',token:h.token})}catch{}
  }
 }
-async function beginHold(direction){
+function beginHold(direction,owner){
  if(held||driveBusy)return;
- const h={}; held=h;
+ const h={owner}; held=h;
+ pendingHold=pendingHold.then(()=>runHold(direction,h));
+}
+async function runHold(direction,h){
+ if(held!==h)return;
  try{
   const {token}=await api('/drive/hold',{op:'prepare'});
   h.token=token;
@@ -777,10 +784,10 @@ async function beginHold(direction){
   await api('/drive',{direction,speed:Number(el('driveSpeed').value),token});
   el('driveMsg').textContent='Haltefahrt beendet.';
  }catch(e){el('driveMsg').textContent=e.message}
- finally{if(held===h)endHold()}
+ finally{if(held===h)await endHold()}
 }
-window.addEventListener('blur',endHold);
-window.addEventListener('pagehide',endHold);
+window.addEventListener('blur',()=>endHold());
+window.addEventListener('pagehide',()=>endHold());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endHold()});
 el('driveHold').onchange=()=>{endHold();el('driveDuration').disabled=el('driveHold').checked};
 
@@ -790,17 +797,20 @@ for(const [direction,label] of [['vor-links','↖ Vor links'],['vor','↑ Vorwä
   button.style.touchAction='none';
   button.onpointerdown=e=>{
    if(el('driveHold').checked&&e.isPrimary&&e.button===0){
-    button.setPointerCapture(e.pointerId);beginHold(direction)
+    button.setPointerCapture(e.pointerId);beginHold(direction,button)
    }
   };
-  button.onpointerup=button.onpointercancel=button.onlostpointercapture=endHold;
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>endHold(button);
   button.onkeydown=e=>{
-   if(el('driveHold').checked&&[' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)beginHold(direction)}
+   if(el('driveHold').checked&&[' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)beginHold(direction,button)}
   };
-  button.onkeyup=e=>{if([' ','Enter'].includes(e.key))endHold()};
-  button.onblur=endHold;
+  button.onkeyup=e=>{if([' ','Enter'].includes(e.key))endHold(button)};
+  button.onblur=()=>endHold(button);
  }
- button.onclick=async()=>{
+ button.onclick=()=>driveStep(direction);
+ el('drivePad').append(button);
+}
+async function driveStep(direction){
   if(direction==='stopp')endHold();
   else if(el('driveHold').checked)return;
   if(driveBusy&&direction!=='stopp')return;
@@ -808,7 +818,34 @@ for(const [direction,label] of [['vor-links','↖ Vor links'],['vor','↑ Vorwä
   try{await api('/drive',{direction,speed:Number(el('driveSpeed').value),duration:Number(el('driveDuration').value)});el('driveMsg').textContent=direction==='stopp'?'Stopp angefordert.':'Fahrschritt beendet.'}
   catch(e){el('driveMsg').textContent=e.message}
   finally{if(direction!=='stopp')driveBusy=false}
- };
- el('drivePad').append(button);
 }
+const driveKeys=new Map([
+ ['arrowup','vor'],['w','vor'],['arrowdown','zurück'],['s','zurück'],
+ ['arrowleft','links'],['a','links'],['arrowright','rechts'],['d','rechts']
+]);
+const driveTab=document.querySelector('[data-view="drive"]');
+const editTarget='input, textarea, select, [contenteditable], [role="textbox"]';
+function endKeyboardHold(){
+ if(typeof held?.owner==='string')endHold(held.owner);
+}
+document.addEventListener('keydown',e=>{
+ if(driveTab.getAttribute('aria-pressed')!=='true'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+ const key=e.key.toLowerCase();
+ if(key==='escape'){
+  e.preventDefault();
+  if(!e.repeat)driveStep('stopp');
+  return;
+ }
+ const direction=driveKeys.get(key);
+ if(!direction||e.target.closest(editTarget))return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(el('driveHold').checked)beginHold(direction,key);
+ else driveStep(direction);
+});
+document.addEventListener('keyup',e=>{
+ const key=e.key.toLowerCase();
+ if(driveKeys.has(key))endHold(key);
+});
+document.addEventListener('focusin',e=>{if(e.target.closest(editTarget))endKeyboardHold()});
 </script></body></html>

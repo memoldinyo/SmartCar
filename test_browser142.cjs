@@ -17,7 +17,7 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
   const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
     state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
-  const powerCalls=[], holdOps=[]; let stopTestDrive;
+  const powerCalls=[], holdOps=[], driveCommands=[]; let stopTestDrive;
   await page.route('**/*',async r=>{
     const url=new URL(r.request().url());
     if(url.pathname==='/drive/hold'){
@@ -26,11 +26,12 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
       return r.fulfill({json:{ok:true,token:'test'}});
     }
     if(url.pathname==='/drive'){
-      if(r.request().postDataJSON().token){
+      const command=r.request().postDataJSON();
+      driveCommands.push(command);
+      if(command.token){
         await new Promise(resolve=>stopTestDrive=resolve);
         return r.fulfill({json:{ok:true}});
       }
-      assert.deepEqual(r.request().postDataJSON(),{direction:'vor',speed:100,duration:870});
       return r.fulfill({json:{ok:true}});
     }
     if(url.pathname.startsWith('/camera-servo/') || url.pathname==='/radar-servo'){
@@ -282,6 +283,7 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.fill('#driveDuration','870');await page.locator('#driveSpeed').fill('100');
   await page.getByRole('button',{name:'↑ Vorwärts',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Fahrschritt beendet.');
+  assert.deepEqual(driveCommands.at(-1),{direction:'vor',speed:100,duration:870});
   assert.match(await page.textContent('#radarPoints'),/Links/);
   await page.check('#driveHold');
   const forward=page.getByRole('button',{name:'↑ Vorwärts',exact:true});
@@ -344,6 +346,36 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Übersicht',exact:true}).click();
   assert.ok(await page.locator('#radarAngle').isVisible() && await joystick.isVisible());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const driving=page.locator('[data-view="drive"]');
+  await driving.click();
+  const initialDriveCount=driveCommands.length;
+  await page.locator('#driveDuration').press('ArrowUp');
+  assert.equal(driveCommands.length,initialDriveCount);
+  await page.locator('#driveDuration').fill('410');
+  await page.fill('#driveSpeed','45');
+  await page.uncheck('#driveHold');
+  await driving.focus();
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Fahrschritt beendet.');
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.up('ArrowLeft');
+  assert.equal(driveCommands.length,initialDriveCount+1);
+  assert.deepEqual(driveCommands.at(-1),{direction:'links',speed:45,duration:410});
+  await page.check('#driveHold');
+  await driving.focus();
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Haltefahrt aktiv');
+  await page.keyboard.up('w');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Haltefahrt beendet.');
+  assert.equal(holdOps.at(-1),'release');
+  assert.equal(driveCommands.at(-1).direction,'vor');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Stopp angefordert.');
+  assert.equal(driveCommands.at(-1).direction,'stopp');
+  await page.locator('[data-view="overview"]').click();
+  const driveCount=driveCommands.length;
+  await page.keyboard.press('w');
+  assert.equal(driveCommands.length,driveCount);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   console.log({width,polls,maxPending,writes,errors});
   await page.close();
