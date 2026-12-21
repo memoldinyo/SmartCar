@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartCar V2 · 1.7.2</title><style>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartCar V2 · 1.8.0</title><style>
 *{box-sizing:border-box} :root{color-scheme:dark;--bg:#0d1420;--panel:#172333;--edge:#314256;--text:#e6edf6;--muted:#9fb0c5;--accent:#63d9b6;--warn:#ffc76e;--red:#ff8790} body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif} main{max-width:1250px;margin:auto;padding:22px} header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px} h1{font-size:26px;letter-spacing:-.6px;margin:0} h2{font-size:17px;margin:0 0 14px} p{margin:8px 0} .sub,small{color:var(--muted)} .layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:17px;min-width:0}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bar>*{max-width:100%}button,input,select,textarea{font:inherit;border-radius:8px;border:1px solid #425570;background:#213249;color:var(--text);padding:10px 12px}button{cursor:pointer;min-height:42px}button:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button.active,.primary{background:var(--accent);color:#0d2b22;border-color:transparent;font-weight:650}button.danger{border-color:#914e58;color:var(--red)}input[type=text],textarea{width:100%;background:#101a28}textarea{resize:vertical}input[type=range]{width:100%;accent-color:var(--accent);padding:0}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:#101a28;border-radius:10px;padding:12px}.metric b{display:block;font-size:26px;line-height:1.2;margin:5px 0;color:var(--accent);font-variant-numeric:tabular-nums}.metric small{display:block}.warning{color:var(--red);font-weight:650;min-height:1.5em}.screen{background:#06090d;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:10px}.screen [hidden]{display:none!important}.screen img{width:100%;height:100%;object-fit:contain}.screen:fullscreen{width:100%;height:100%;border-radius:0}.screen:fullscreen img{object-fit:contain}canvas{display:block;width:100%;height:180px}.sensors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sensor{text-align:center;background:#101a28;border:1px solid var(--edge);padding:10px 4px;border-radius:8px}.sensor.active{border-color:var(--accent);color:var(--accent)}.pixels{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;max-width:480px;margin:12px auto;background:#0a111b;padding:8px;border-radius:10px}.pixels button{aspect-ratio:1;min-height:0;padding:0;border:1px solid #3a4859;background:#26313f;border-radius:4px}.pixels button.lit{background:#ff555b;border-color:#ff555b}.note{color:var(--muted);font-size:13px}.state{color:var(--accent)}.dangertext{color:var(--red)}.sectionline{border-top:1px solid var(--edge);padding-top:12px;margin-top:14px} @media(max-width:850px){.layout{grid-template-columns:1fr}main{padding:12px}.panel{padding:14px}} @media(max-width:380px){.metric b{font-size:21px}.pixels{gap:2px;padding:4px}} [hidden]{display:none!important}.screen{position:relative}.screen img{position:absolute;inset:0}.bar select{min-width:0}.metric{min-width:0;overflow-wrap:anywhere}#camstate{display:block}#cameraPlaceholder{padding:16px;text-align:center}#perfform>label,.sectionline>label{display:block;margin-bottom:6px}
 .pi-clock{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
 .pi-clock time{font-size:25px;font-weight:650;letter-spacing:.02em;line-height:1.2}
@@ -41,14 +41,39 @@
 #pinPad button:nth-child(1){grid-column:2}#pinPad button:nth-child(2){grid-column:1}
 #pinPad button:nth-child(3){background:var(--accent);color:#0d1420}
 #pinInfo{color:var(--accent);font-size:14px}#pinPad button{min-height:44px}
+
+.view-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.view-nav button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0d2823;font-weight:650}
+.servo-gauge{--rotation:0deg;position:relative;width:min(100%,260px);aspect-ratio:2;margin:16px auto 6px;overflow:hidden;border-radius:100% 100% 0 0 / 200% 200% 0 0;background:radial-gradient(circle at 50% 100%,var(--panel) 46%,transparent 47%),conic-gradient(from -90deg at 50% 100%,#3b7476,var(--accent) 25%,#3b7476 50%,transparent 50%)}
+.servo-gauge::after{content:"";position:absolute;bottom:0;left:calc(50% - 2px);height:84%;width:4px;border-radius:3px;background:var(--text);transform-origin:50% 100%;transform:rotate(var(--rotation));opacity:.95}
+.servo-gauge[data-unset]::after{visibility:hidden}
+.gauge-scale{display:flex;justify-content:space-between;width:min(100%,260px);margin:auto;color:var(--muted);font-size:.86rem}
+.servo-quick{margin-bottom:18px}
+.servo-quick input[type=number]{width:6.5rem}
+.joystick{--joy-x:0px;--joy-y:0px;position:relative;display:block;width:min(100%,172px);aspect-ratio:1;margin:14px auto;border-radius:50%;touch-action:none;user-select:none;background:radial-gradient(circle,#0d1725 37%,#213249 38%,#213249 64%,#172333 65%);border:1px solid var(--edge);color:var(--accent)}
+.joystick:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.joystick .knob{position:absolute;inset:calc(50% - 24px) auto auto calc(50% - 24px);width:48px;height:48px;border-radius:50%;background:#356e6c;border:2px solid var(--accent);transform:translate(var(--joy-x),var(--joy-y));pointer-events:none}
+.joystick .arrow{position:absolute;pointer-events:none;font-size:1.04rem}
+.joystick .up{top:8%;left:50%;transform:translateX(-50%)}
+.joystick .down{bottom:8%;left:50%;transform:translateX(-50%)}
+.joystick .left{left:10%;top:50%;transform:translateY(-50%)}
+.joystick .right{right:10%;top:50%;transform:translateY(-50%)}
 </style></head>
-<body><main><header><div><div class="sub">ROBOTICS / CONTROL CENTER</div><h1>SmartCar V2 <small>1.7.2</small></h1><small id="host"></small><div class="note" id="driveLock">Motoren und Servos gesperrt</div></div>
+<body><main><header><div><div class="sub">ROBOTICS / CONTROL CENTER</div><h1>SmartCar V2 <small>1.8.0</small></h1><small id="host"></small><div class="note" id="driveLock">Motoren und Servos gesperrt</div></div>
 <div class="pi-clock" role="group" aria-label="Datum und Uhrzeit des Raspberry Pi">
   <time id="piTime">--:--:--</time>
   <div class="date"><span id="piDate">—</span><small id="piZone">Raspberry Pi</small></div>
-</div><div class="bar"><span id="connection" class="state">Verbinde …</span><button onclick="logout()">Abmelden</button></div></header><div class="layout"><div class="stack">
-<section class="panel"><h2>Live-Kamera &amp; Bilderkennung</h2><div class="screen" id="screen"><img id="video" alt="Kamera-Livebild" hidden><span id="cameraPlaceholder" class="sub">Kamera verbindet …</span></div><p id="visioninfo" class="sub" role="status">Livebild</p><div id="waveHelp" class="note" hidden><strong>Winktest · Antrieb gesperrt</strong><div class="waveLegend"><span style="--joint:#39d3ff">Schulter</span><span style="--joint:#ffc139">Ellenbogen</span><span style="--joint:#ff63be">Handgelenk</span></div>Hand auf Schulterhöhe heben. Sobald der grüne Ring erscheint, etwa zwei Sekunden seitlich winken. Der grüne Rahmen zeigt die erkannte Person. Die Richtung gilt für das Kamerabild.</div><div class="bar" id="modes"><button data-mode="normal" onclick="vision('normal')">Normal</button><button data-mode="face" onclick="vision('face')">Gesichter</button><button data-mode="qr" onclick="vision('qr')">QR-Code</button><button data-mode="object" onclick="vision('object')">KI-Objekte</button><button data-mode="wave" onclick="vision('wave')">Winken</button><button data-mode="color" onclick="color()">Farbe</button><select id="color" aria-label="Erkennungsfarbe" onchange="color()"><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="yellow">Gelb</option></select></div><div class="bar sectionline"><button onclick="full()">Vollbild</button><button id="photoButton" onclick="location.href='/v14/photo'">Foto laden</button><button id="pauseButton" onclick="toggleCamera()">Kamera pausieren</button><button id="recstart" onclick="record('start')">● Aufnahme</button><button id="recstop" onclick="record('stop')" disabled>■ Stopp</button><button id="recfile" onclick="location.href='/v14/video-file'" disabled>Video laden</button></div><p class="note" id="recstatus">AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB. Letzte fertige Aufnahme wird ersetzt.</p></section>
-<section class="panel" id="talk">
+</div><div class="bar"><span id="connection" class="state">Verbinde …</span><button onclick="logout()">Abmelden</button></div></header><nav class="view-nav" aria-label="Dashboardansicht">
+<button type="button" data-view="overview" aria-pressed="true">Übersicht</button>
+<button type="button" data-view="camera" aria-pressed="false">Kamera</button>
+<button type="button" data-view="radar" aria-pressed="false">Ultraschall</button>
+<button type="button" data-view="temperature" aria-pressed="false">Temperatur</button>
+<button type="button" data-view="drive" aria-pressed="false">Fahren</button>
+<button type="button" data-view="devices" aria-pressed="false">Geräte</button>
+<button type="button" data-view="system" aria-pressed="false">System</button>
+</nav><div class="layout"><div class="stack">
+<section class="panel" data-panel="camera"><h2>Live-Kamera &amp; Bilderkennung</h2><div class="screen" id="screen"><img id="video" alt="Kamera-Livebild" hidden><span id="cameraPlaceholder" class="sub">Kamera verbindet …</span></div><p id="visioninfo" class="sub" role="status">Livebild</p><div id="waveHelp" class="note" hidden><strong>Winktest · Antrieb gesperrt</strong><div class="waveLegend"><span style="--joint:#39d3ff">Schulter</span><span style="--joint:#ffc139">Ellenbogen</span><span style="--joint:#ff63be">Handgelenk</span></div>Hand auf Schulterhöhe heben. Sobald der grüne Ring erscheint, etwa zwei Sekunden seitlich winken. Der grüne Rahmen zeigt die erkannte Person. Die Richtung gilt für das Kamerabild.</div><div class="bar" id="modes"><button data-mode="normal" onclick="vision('normal')">Normal</button><button data-mode="face" onclick="vision('face')">Gesichter</button><button data-mode="qr" onclick="vision('qr')">QR-Code</button><button data-mode="object" onclick="vision('object')">KI-Objekte</button><button data-mode="wave" onclick="vision('wave')">Winken</button><button data-mode="color" onclick="color()">Farbe</button><select id="color" aria-label="Erkennungsfarbe" onchange="color()"><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option><option value="yellow">Gelb</option></select></div><div class="bar sectionline"><button onclick="full()">Vollbild</button><button id="photoButton" onclick="location.href='/v14/photo'">Foto laden</button><button id="pauseButton" onclick="toggleCamera()">Kamera pausieren</button><button id="recstart" onclick="record('start')">● Aufnahme</button><button id="recstop" onclick="record('stop')" disabled>■ Stopp</button><button id="recfile" onclick="location.href='/v14/video-file'" disabled>Video laden</button></div><p class="note" id="recstatus">AVI/MJPEG, ohne Ton, max. 120 s oder ca. 100 MB. Letzte fertige Aufnahme wird ersetzt.</p></section>
+<section class="panel" id="talk" data-panel="devices">
 <div class="talkHead"><h2>SmartCar-Chat</h2><select id="chatMode" aria-label="Antwortmodus"><option value="local">Lokal · Pi</option><option value="openai" disabled>OpenAI · Schlüssel fehlt</option></select></div>
 <p class="note" id="chatNote">Lokale Befehle funktionieren ohne Internet. Für freie KI-Fragen fehlt der OpenAI-Schlüssel.</p>
 <div id="dialog" role="log" aria-live="polite" aria-label="Gespräch"></div>
@@ -56,7 +81,7 @@
 <form id="chatForm" class="bar sectionline"><input id="chatText" aria-label="Nachricht" maxlength="500" required autocomplete="off" placeholder="Wie warm ist es?"><button id="chatSend" class="primary">Senden</button></form>
 <div class="talkHead"><small id="chatState" role="status">Bereit</small><button id="chatClear">Verlauf löschen</button></div>
 </section>
-<section class="panel" id="tvPanel">
+<section class="panel" id="tvPanel" data-panel="devices">
 <h2>Geräte &amp; Fernbedienungen</h2>
 <div class="bar"><select id="deviceList" aria-label="Gerät auswählen"></select><button id="newTV">+ Gerät</button><button id="editTV">Bearbeiten</button></div>
 <form id="tvSetup" class="sectionline" hidden>
@@ -92,17 +117,17 @@
 <p id="appInfo" class="state" role="status"></p><div id="appGrid"></div></details>
 <div id="pad"></div><small>Lokaler Chat · „Fire TV Home“ oder „Fire TV zurück“</small>
 </div></section>
-<section class="panel" id="perfpanel"><h2>Leistung &amp; Kamera</h2><div class="metrics"><div class="metric"><small>Tatsächliche Bildrate (Server)</small><b id="actualfps">—</b><small>FPS</small></div><div class="metric"><small>Tatsächliche Auflösung</small><b id="actualres" style="font-size:20px">—</b><small id="camstate">Kamera startet</small></div></div><p id="perferror" class="dangertext"></p><p id="aistat" class="note"></p><form id="perfform"><label for="profile">Leistungsprofil</label><div class="bar"><select id="profile" style="flex:1"><option value="eco">Energiesparen</option><option value="standard">Standard</option><option value="quality">Hohe Qualität</option><option value="custom">Individuell</option></select><button type="button" onclick="applyProfile()">Profil anwenden</button></div><div class="sectionline"><label for="resolution">Kameraauflösung</label><select id="resolution" style="width:100%"><option value="320x240">320 × 240</option><option value="640x480">640 × 480</option><option value="1280x720">1280 × 720</option></select><p><label for="fps">Ziel-Bildrate: <span id="fpsValue">20</span> FPS</label><input id="fps" type="range" min="5" max="30" step="1" value="20"></p><p><label for="quality">JPEG-Qualität: <span id="qualityValue">75</span> %</label><input id="quality" type="range" min="30" max="95" step="1" value="75"></p><label for="ai_ms">Erkennungsintervall in ms (außer Winken)</label><input id="ai_ms" type="number" min="100" max="5000" step="1" value="500" style="width:100%" required><div class="bar" style="margin-top:12px"><button type="submit" class="primary">Einstellungen speichern</button><button type="button" onclick="resetPerfForm()">Verwerfen</button></div></div></form><p class="note">Auflösung und FPS sind Zielwerte. Markierungen können bis zur nächsten Auswertung nachlaufen. Die Einstellungen gelten für alle Geräte und bleiben nach einem Neustart erhalten.</p><p class="note">Ohne Zuschauer oder Aufnahme geht die Kamera nach 3 Sekunden in Bereitschaft. IR-Fotos und Aufnahmen wecken sie auf. Bei manueller Pause bleiben Kamera und Erkennung aus, auch per IR.</p></section>
-<section class="panel"><h2>Abstandsverlauf · letzte 60 s</h2><canvas id="chart" aria-label="Abstandsverlauf in Zentimetern"></canvas><p class="note">Ungültige Messungen und gesperrter Nahbereich werden als Lücke dargestellt. Kein Messwert im Blindbereich ist eine sichere Freigabe.</p></section>
-<section class="panel"><h2>LED-Matrix · 16 × 8</h2><input id="matrixtext" type="text" maxlength="80" placeholder="Laufschrift eingeben"><label for="matrixspeed">Scrolltempo: <span id="speedvalue">5</span>/10</label><input id="matrixspeed" type="range" min="1" max="10" value="5" oninput="document.getElementById('speedvalue').textContent=this.value"><div class="bar"><button class="primary" onclick="matrixText()">Text anzeigen</button><button onclick="led('off')">Aus</button></div><div class="bar sectionline"><button onclick="led('smile')">☺</button><button onclick="led('forward')">↑</button><button onclick="led('back')">↓</button><button onclick="led('left')">←</button><button onclick="led('right')">→</button><button onclick="matrixMode('heart')">♥ Herz</button><button onclick="matrixMode('blink')">♥ Blinken</button></div><p class="sub">Eigenes Pixelmuster – antippen zum Umschalten</p><div id="pixels" class="pixels"></div><div class="bar"><button onclick="matrixMode('pixels')">Muster anzeigen</button><button onclick="clearPixels()">Raster leeren</button></div><p class="note">Die Matrix-Ausrichtung wird aus deiner bestehenden Laufschrift übernommen. Das Pixelraster verwendet alle acht Zeilen; die Schrift bleibt unverändert.</p></section>
-</div><div class="stack"><section class="panel"><h2>Live-Sensordaten</h2><div class="metrics"><div class="metric"><small>Abstand · Rohwert</small><b id="distance">—</b><small>cm</small></div><div class="metric"><small>CPU-Temperatur</small><b id="temperature">—</b><small>°C</small></div><div class="metric"><small>CPU-Auslastung</small><b id="cpu">—</b><small>%</small></div><div class="metric"><small>RAM-Auslastung</small><b id="ram">—</b><small>%</small></div></div><p class="note" id="echoStatus"></p><p id="warning" class="warning"></p><button onclick="resetNear()">Nahbereichswarnung zurücksetzen</button><p class="note">Nur nach Sichtprüfung zurücksetzen.</p><div class="sectionline"><h2>Linienverfolgung</h2><div class="sensors" id="tracking"></div></div></section>
-<section class="panel"><h2>Akku · INA226</h2>
+<section class="panel" id="perfpanel" data-panel="camera"><h2>Leistung &amp; Kamera</h2><div class="metrics"><div class="metric"><small>Tatsächliche Bildrate (Server)</small><b id="actualfps">—</b><small>FPS</small></div><div class="metric"><small>Tatsächliche Auflösung</small><b id="actualres" style="font-size:20px">—</b><small id="camstate">Kamera startet</small></div></div><p id="perferror" class="dangertext"></p><p id="aistat" class="note"></p><form id="perfform"><label for="profile">Leistungsprofil</label><div class="bar"><select id="profile" style="flex:1"><option value="eco">Energiesparen</option><option value="standard">Standard</option><option value="quality">Hohe Qualität</option><option value="custom">Individuell</option></select><button type="button" onclick="applyProfile()">Profil anwenden</button></div><div class="sectionline"><label for="resolution">Kameraauflösung</label><select id="resolution" style="width:100%"><option value="320x240">320 × 240</option><option value="640x480">640 × 480</option><option value="1280x720">1280 × 720</option></select><p><label for="fps">Ziel-Bildrate: <span id="fpsValue">20</span> FPS</label><input id="fps" type="range" min="5" max="30" step="1" value="20"></p><p><label for="quality">JPEG-Qualität: <span id="qualityValue">75</span> %</label><input id="quality" type="range" min="30" max="95" step="1" value="75"></p><label for="ai_ms">Erkennungsintervall in ms (außer Winken)</label><input id="ai_ms" type="number" min="100" max="5000" step="1" value="500" style="width:100%" required><div class="bar" style="margin-top:12px"><button type="submit" class="primary">Einstellungen speichern</button><button type="button" onclick="resetPerfForm()">Verwerfen</button></div></div></form><p class="note">Auflösung und FPS sind Zielwerte. Markierungen können bis zur nächsten Auswertung nachlaufen. Die Einstellungen gelten für alle Geräte und bleiben nach einem Neustart erhalten.</p><p class="note">Ohne Zuschauer oder Aufnahme geht die Kamera nach 3 Sekunden in Bereitschaft. IR-Fotos und Aufnahmen wecken sie auf. Bei manueller Pause bleiben Kamera und Erkennung aus, auch per IR.</p></section>
+<section class="panel" data-panel="radar"><h2>Abstandsverlauf · letzte 60 s</h2><canvas id="chart" aria-label="Abstandsverlauf in Zentimetern"></canvas><p class="note">Ungültige Messungen und gesperrter Nahbereich werden als Lücke dargestellt. Kein Messwert im Blindbereich ist eine sichere Freigabe.</p></section>
+<section class="panel" data-panel="devices"><h2>LED-Matrix · 16 × 8</h2><input id="matrixtext" type="text" maxlength="80" placeholder="Laufschrift eingeben"><label for="matrixspeed">Scrolltempo: <span id="speedvalue">5</span>/10</label><input id="matrixspeed" type="range" min="1" max="10" value="5" oninput="document.getElementById('speedvalue').textContent=this.value"><div class="bar"><button class="primary" onclick="matrixText()">Text anzeigen</button><button onclick="led('off')">Aus</button></div><div class="bar sectionline"><button onclick="led('smile')">☺</button><button onclick="led('forward')">↑</button><button onclick="led('back')">↓</button><button onclick="led('left')">←</button><button onclick="led('right')">→</button><button onclick="matrixMode('heart')">♥ Herz</button><button onclick="matrixMode('blink')">♥ Blinken</button></div><p class="sub">Eigenes Pixelmuster – antippen zum Umschalten</p><div id="pixels" class="pixels"></div><div class="bar"><button onclick="matrixMode('pixels')">Muster anzeigen</button><button onclick="clearPixels()">Raster leeren</button></div><p class="note">Die Matrix-Ausrichtung wird aus deiner bestehenden Laufschrift übernommen. Das Pixelraster verwendet alle acht Zeilen; die Schrift bleibt unverändert.</p></section>
+</div><div class="stack"><section class="panel" data-panel="radar temperature system"><h2>Live-Sensordaten</h2><div class="metrics"><div class="metric"><small>Abstand · Rohwert</small><b id="distance">—</b><small>cm</small></div><div class="metric"><small>CPU-Temperatur</small><b id="temperature">—</b><small>°C</small></div><div class="metric"><small>CPU-Auslastung</small><b id="cpu">—</b><small>%</small></div><div class="metric"><small>RAM-Auslastung</small><b id="ram">—</b><small>%</small></div></div><p class="note" id="echoStatus"></p><p id="warning" class="warning"></p><button onclick="resetNear()">Nahbereichswarnung zurücksetzen</button><p class="note">Nur nach Sichtprüfung zurücksetzen.</p><div class="sectionline"><h2>Linienverfolgung</h2><div class="sensors" id="tracking"></div></div></section>
+<section class="panel" data-panel="system"><h2>Akku · INA226</h2>
 <div class="metrics">
 <div class="metric"><small>Akkuspannung</small><b id="batteryV">—</b><small>V</small></div>
 <div class="metric"><small>Strom</small><b id="batteryA">—</b><small>A</small></div>
 <div class="metric"><small>Leistung</small><b id="batteryW">—</b><small>W</small></div>
 </div><p id="batteryStatus" class="note" role="status">Warte auf Messwerte …</p></section>
-<section class="panel" id="envpanel"><h2>Umgebungssensor · BME280</h2>
+<section class="panel" id="envpanel" data-panel="temperature"><h2>Umgebungssensor · BME280</h2>
 <div class="metrics">
 <div class="metric"><small>Umgebungstemperatur</small><b id="envtemp">—</b><small>°C</small></div>
 <div class="metric"><small>Relative Luftfeuchtigkeit</small><b id="envhumidity">—</b><small>%</small></div>
@@ -111,13 +136,22 @@
 </div><p id="envstatus" class="sub" role="status">Initialisierung …</p>
 <p id="envtime" class="note">Letzte erfolgreiche Messung: —</p>
 <p id="enverror" class="note"></p><p class="note">I²C 0x76 · Messintervall ca. 2 s</p></section>
-<section class="panel"><h2>OLED-Anzeige</h2><textarea id="oledtext" rows="4" maxlength="64" placeholder="Bis zu 4 kurze Zeilen"></textarea><div class="bar"><button onclick="oledSend()">Text anzeigen</button><button onclick="oledSend('SmartCar V2\n'+location.hostname+'\nOnline')">IP / Status</button><button onclick="oledSend('')">Leeren</button><button id="oledauto" onclick="toggleOled()">Auto-Status an</button></div><p class="note">Auto: IP-Adresse, CPU-Temperatur, Abstand; bei unsicherer Messung erscheint eine Warnung.</p></section>
-<section class="panel" id="irpanel"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Fahrbefehle der IR-Fernbedienung sind gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Einzelradtests sind im Motorprüfstand verfügbar. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
-<section class="panel"><h2>Fahrsteuerung</h2>
+<section class="panel" data-panel="devices"><h2>OLED-Anzeige</h2><textarea id="oledtext" rows="4" maxlength="64" placeholder="Bis zu 4 kurze Zeilen"></textarea><div class="bar"><button onclick="oledSend()">Text anzeigen</button><button onclick="oledSend('SmartCar V2\n'+location.hostname+'\nOnline')">IP / Status</button><button onclick="oledSend('')">Leeren</button><button id="oledauto" onclick="toggleOled()">Auto-Status an</button></div><p class="note">Auto: IP-Adresse, CPU-Temperatur, Abstand; bei unsicherer Messung erscheint eine Warnung.</p></section>
+<section class="panel" id="irpanel" data-panel="devices"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Fahrbefehle der IR-Fernbedienung sind gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel" data-panel="system"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Einzelradtests sind im Motorprüfstand verfügbar. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
+<section class="panel" data-panel="drive"><h2>Fahrsteuerung</h2>
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
 <label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
-<section class="panel"><h2>Ultraschallservo</h2><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
+<section class="panel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
+<div class="servo-gauge" id="radarGauge" aria-hidden="true" data-unset></div>
+<div class="gauge-scale"><span>0° links</span><span>90°</span><span>180° rechts</span></div>
+<form id="radarAngleForm">
+<label for="radarAngleSlider">Schwenkwinkel</label>
+<input id="radarAngleSlider" type="range" min="0" max="180" step="1" value="90" disabled>
+<div class="bar"><label>Winkel (°) <input id="radarAngle" type="number" min="0" max="180" step="1" value="90" required disabled></label><button id="radarAngleGo" type="submit" disabled>Winkel anfahren</button></div>
+</form>
+<p id="radarAngleStatus" class="note" role="status">Kalibrierpunkte werden geladen …</p>
+</div><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="radarControls" disabled>
 <div class="bar">
 <label>Rechtsgrenze (µs) <input id="radarMin" type="number" min="250" max="2750" value="1000"></label>
@@ -132,7 +166,16 @@
 <div class="bar"><button id="radarMinus">−50 µs</button><button id="radarTest">Position testen</button><button id="radarPlus">+50 µs</button></div>
 <label>Position <select id="radarName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
 <div class="bar"><button id="radarSave">Position speichern</button><button id="radarRecall">Gespeicherte Position anfahren</button></div></fieldset>
-<p id="radarPoints"></p><p id="radarMsg" role="status"></p></section><section class="panel"><h2>Kameraservos</h2><label>Achse <select id="servoAxis"><option value="pan">Kamera links/rechts</option><option value="tilt">Kamera hoch/runter</option></select></label>
+<p id="radarPoints"></p><p id="radarMsg" role="status"></p></section><section class="panel" data-panel="camera"><h2>Kameraservos</h2><div class="servo-quick">
+<button type="button" class="joystick" id="cameraJoystick" aria-label="Kamera-Joystick, mit Pfeiltasten steuerbar" aria-describedby="joystickHelp">
+<span class="arrow up" aria-hidden="true">▲</span><span class="arrow down" aria-hidden="true">▼</span>
+<span class="arrow left" aria-hidden="true">◀</span><span class="arrow right" aria-hidden="true">▶</span><span class="knob" aria-hidden="true"></span>
+</button>
+<label for="cameraSensitivity">Empfindlichkeit · bis <output id="sensitivityValue">10</output>° pro Bewegung</label>
+<input id="cameraSensitivity" type="range" min="1" max="30" step="1" value="10">
+<p id="joystickHelp" class="note">In Blickrichtung ziehen und loslassen oder Pfeiltasten nutzen. Speichere zuerst die Mitte und beide Endpositionen der jeweiligen Achse.</p>
+<p id="joystickStatus" role="status" class="note"></p>
+</div><label>Achse <select id="servoAxis"><option value="pan">Kamera links/rechts</option><option value="tilt">Kamera hoch/runter</option></select></label>
 <p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="cameraControls" disabled>
 <div class="bar">
@@ -148,13 +191,13 @@
 <div class="bar"><button id="cameraMinus">−50 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+50 µs</button></div>
 <label>Position <select id="cameraName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
 <div class="bar"><button id="cameraSave">Position speichern</button><button id="cameraRecall">Gespeicherte Position anfahren</button></div></fieldset>
-<p id="cameraPoints"></p><p id="cameraMsg" role="status"></p></section><section class="panel"><h2>Motorprüfstand</h2><p>Ein Rad pro Impuls · 100 Hz. <label>Testdauer (ms) <input id="mbDuration" type="number" min="10" max="5000" step="10" value="250"></label> Vorwärts bedeutet Fahrtrichtung des Autos.</p>
+<p id="cameraPoints"></p><p id="cameraMsg" role="status"></p></section><section class="panel" data-panel="drive"><h2>Motorprüfstand</h2><p>Ein Rad pro Impuls · 100 Hz. <label>Testdauer (ms) <input id="mbDuration" type="number" min="10" max="5000" step="10" value="250"></label> Vorwärts bedeutet Fahrtrichtung des Autos.</p>
 <label>Motorkanal <select id="mbMotor"><option>M1</option><option>M2</option><option>M3</option><option>M4</option></select></label>
 <label>Radposition <select id="mbPosition"><option>offen</option><option>vorne links</option><option>vorne rechts</option><option>hinten links</option><option>hinten rechts</option></select></label>
 <label>PWM (1–100 %) <input id="mbPwm" type="number" min="1" max="100" value="25"></label>
 <label><input id="mbInvert" type="checkbox"> Drehrichtung umkehren</label>
 <label><input id="mbReady" type="checkbox"> Räder frei und Motorversorgung direkt abschaltbar</label>
-<div class="bar"><button id="mbFwd" disabled>Vorwärts testen</button><button id="mbRev" disabled>Rückwärts testen</button><button id="mbSave" disabled>Kalibrierung speichern</button></div><button id="mbRetry" hidden>Motorprofile erneut laden</button><p role="status" id="mbMsg">Motorprofile werden geladen …</p></section><section class="panel"><h2>Letzte Aktion</h2><p id="message" role="status">Bereit</p><small>Lokales HTTP; nicht ins Internet freigeben.</small></section></div></div></main>
+<div class="bar"><button id="mbFwd" disabled>Vorwärts testen</button><button id="mbRev" disabled>Rückwärts testen</button><button id="mbSave" disabled>Kalibrierung speichern</button></div><button id="mbRetry" hidden>Motorprofile erneut laden</button><p role="status" id="mbMsg">Motorprofile werden geladen …</p></section><section class="panel" data-panel="camera radar temperature drive devices system"><h2>Letzte Aktion</h2><p id="message" role="status">Bereit</p><small>Lokales HTTP; nicht ins Internet freigeben.</small></section></div></div></main>
 <script>
 const el=id=>document.getElementById(id);let history=[],pixels=Array.from({length:8},()=>Array(16).fill(0)),auto=false,chartTime=0;el('host').textContent=location.host;el('netinfo').textContent='Zugriff: '+location.host;
 function msg(t){el('message').textContent=t}async function api(path,data,signal){let opts={cache:'no-store',signal};if(data!==undefined)opts={method:'POST',signal,headers:{'Content-Type':'application/json','X-SmartCar':'1'},body:JSON.stringify(data)};let r=await fetch(path,opts);if(r.status===401){location.replace('/login');throw Error('Nicht angemeldet')}let d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||('HTTP '+r.status));return d}async function action(path,data,success){try{await api(path,data);msg(success||'Befehl gesendet')}catch(e){msg(e.message)}}
@@ -195,7 +238,7 @@ function applyProfile(){let p=el('profile').value;if(p==='custom'){msg('Individu
 el('perfform').addEventListener('submit',e=>{e.preventDefault();let [width,height]=el('resolution').value.split('x').map(Number);savePerf({width,height,fps:Number(el('fps').value),quality:Number(el('quality').value),ai_ms:Number(el('ai_ms').value)})});
 function toggleCamera(){if(perfState)savePerf({paused:!perfState.settings.paused})}
 function stopStream(){if(streamOn){el('video').removeAttribute('src');streamOn=false}el('video').hidden=true;el('cameraPlaceholder').hidden=false}
-function syncStream(paused){let should=!document.hidden&&!paused;if(!should){stopStream();el('cameraPlaceholder').textContent=paused?'Kamera pausiert':'Livebild im Hintergrund pausiert';return}if(!streamOn||Date.now()-streamAt>55000){stopStream();streamOn=true;streamAt=Date.now();el('video').src='/video?t='+streamAt;el('video').hidden=false;el('cameraPlaceholder').hidden=true}}
+function syncStream(paused){let should=!document.hidden&&!paused&&!el('screen').closest('[data-panel]').hidden;if(!should){stopStream();el('cameraPlaceholder').textContent=paused?'Kamera pausiert':'Livebild im Hintergrund pausiert';return}if(!streamOn||Date.now()-streamAt>55000){stopStream();streamOn=true;streamAt=Date.now();el('video').src='/video?t='+streamAt;el('video').hidden=false;el('cameraPlaceholder').hidden=true}}
 el('video').addEventListener('error',()=>{stopStream();el('cameraPlaceholder').textContent='Livebild wird neu verbunden …'});
 function renderPerformance(p){if(perfBusy)return;perfState=p;if(!perfDirty&&!perfBusy&&(p.revision!==perfRev||!perfLoaded))loadPerfForm(p);el('actualfps').textContent=p.fps;el('actualres').textContent=p.actual?p.actual.join(' × '):'—';el('camstate').textContent=p.state;
 if(p.actual)el('screen').style.aspectRatio=p.actual.join(' / ');el('perferror').textContent=[p.error,p.config_error].filter(Boolean).join(' · ');el('aistat').textContent='Bildverarbeitungen: '+p.ai_count+(p.ai_last_ms===null?'':' · letzter Aufruf: '+p.ai_last_ms+' ms (inkl. Verarbeitung, nicht zwingend TensorFlow-Inferenzdauer)');el('pauseButton').textContent=p.settings.paused?'Kamera fortsetzen':'Kamera pausieren';el('photoButton').disabled=p.settings.paused||p.state!=='Live';syncStream(p.settings.paused)}
@@ -411,6 +454,7 @@ el('findApp').oninput=renderApps;el('listApps').onclick=()=>appRequest();
 el('toTV').onclick=()=>{
  const d=tvData?.devices.find(x=>x.kind==='ir'&&x.name.toLowerCase()==='samsung')||tvData?.devices.find(x=>x.kind==='ir');
  if(d)showTV(tvData,d.id);else {setupTV(null);el('tvName').value='Samsung'}
+ if(el('tvPanel').hidden)setView('devices');
  el('tvPanel').scrollIntoView({block:'start'});
 };
 let pinBusy=false;
@@ -475,7 +519,7 @@ async function loadMotorProfiles(){
  }finally{motorControls()}
 }
 el('mbRetry').onclick=loadMotorProfiles;loadMotorProfiles();
-function bindServo(prefix, axis){
+function bindServo(prefix, axis, onState){
  const field=suffix=>el(prefix+suffix);
  const step=field('Step'), minus=field('Minus'), plus=field('Plus');
  const isInRange=(input,value)=>Number.isInteger(value) && value>=Number(input.min) && value<=Number(input.max);
@@ -491,7 +535,7 @@ function bindServo(prefix, axis){
   step.value=isInRange(step,stored)?stored:step.defaultValue;
   renderStep();
  }
- async function radarRequest(op,direction=0){
+ async function radarRequest(op,direction=0,target){
  const box=field('Controls'), input=field('Value');
  if(axis)axis.disabled=true;
  const names=axis?.value==='tilt'?['Hoch','Mitte','Runter']:['Links','Mitte','Rechts'];
@@ -500,7 +544,7 @@ function bindServo(prefix, axis){
  let ready=Boolean(op);
  box.disabled=true;
  try{
-  let value=input.valueAsNumber;
+  let value=target ?? input.valueAsNumber;
   if(direction){
    if(!isInRange(step,step.valueAsNumber)){
     throw new Error('Schrittweite von 1 bis 500 µs eingeben.');
@@ -533,7 +577,9 @@ function bindServo(prefix, axis){
   if(isInRange(input,r.last))input.value=r.last;
   ready=true;
   field('Points').textContent=names.map(k=>k+' '+(r.points[k]?r.points[k]+' µs':'offen')).join(' · ');
+  onState?.(r.points,r.last);
   feedback.textContent=op==='limits'?'Pulsgrenzen gespeichert.':op==='save'?'Gespeichert.':op?'Servopuls ausgegeben. Blickrichtung prüfen.':'Bereit.';
+  return true;
  }catch(e){feedback.textContent=e.message}finally{box.disabled=!ready;if(axis)axis.disabled=false}
 }
 step.oninput=()=>{
@@ -551,8 +597,146 @@ if(axis)axis.onchange=()=>radarRequest();
 field('Min').oninput=field('Max').oninput=()=>{field('LimitsMsg').textContent='Grenzen noch nicht gespeichert.';};
 field('Limits').onclick=()=>radarRequest('limits');
 radarRequest();
+ return {moveTo:value=>radarRequest('move',0,value),refresh:()=>radarRequest()};
 }
-bindServo('radar',null);bindServo('camera',el('servoAxis'));
+
+function servoTravel(points, start, end){
+ const values=[points[start],points.Mitte,points[end]];
+ const [a,m,b]=values;
+ return values.every(Number.isInteger) && Math.min(a,b)<m && m<Math.max(a,b) ? values : null;
+}
+function pulseAt(angle,[start,center,end]){
+ return Math.round(angle<=90 ? start+(center-start)*angle/90 : center+(end-center)*(angle-90)/90);
+}
+function angleAt(pulse,[start,center,end]){
+ const angle=(pulse-center)*(end-start)<=0 ? 90*(pulse-start)/(center-start) : 90+90*(pulse-center)/(end-center);
+ return Math.max(0,Math.min(180,angle));
+}
+function setView(view){
+ document.querySelectorAll('[data-view]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.view===view));
+ });
+ document.querySelectorAll('[data-panel]').forEach(panel=>{
+  panel.hidden=view!=='overview'&&!panel.dataset.panel.split(' ').includes(view);
+ });
+ document.querySelectorAll('.layout > .stack').forEach(stack=>{
+  stack.hidden=!Array.from(stack.children).some(panel=>!panel.hidden);
+ });
+ if(view!=='drive'&&view!=='overview')endHold();
+ if(perfState)syncStream(perfState.settings.paused);
+}
+document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>setView(button.dataset.view));
+
+const radarAngle=el('radarAngle'), radarSlider=el('radarAngleSlider'), radarGauge=el('radarGauge');
+let radarTravel=null;
+function showRadarAngle(angle){
+ radarAngle.value=radarSlider.value=angle;
+ radarGauge.style.setProperty('--rotation',`${angle-90}deg`);
+ radarGauge.removeAttribute('data-unset');
+}
+function renderRadarGauge(points,last){
+ radarTravel=servoTravel(points,'Links','Rechts');
+ [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=!radarTravel);
+ if(!radarTravel){
+  radarGauge.setAttribute('data-unset','');
+  el('radarAngleStatus').textContent='Speichere Links, Mitte und Rechts, um den Winkelregler zu verwenden.';
+ }else if(!Number.isInteger(last) || last<Math.min(...radarTravel) || last>Math.max(...radarTravel)){
+  radarGauge.setAttribute('data-unset','');
+  el('radarAngleStatus').textContent='Winkel wählen. Die Anzeige folgt dem gesendeten Puls.';
+ }else{
+  const angle=Math.round(angleAt(last,radarTravel));
+  showRadarAngle(angle);
+  el('radarAngleStatus').textContent=`Zuletzt angefahren: ca. ${angle}° · ${last} µs`;
+ }
+}
+const radarServo=bindServo('radar',null,renderRadarGauge);
+const cameraServo=bindServo('camera',el('servoAxis'));
+async function commandRadarAngle(){
+ const angle=radarAngle.valueAsNumber;
+ if(!radarTravel || !Number.isInteger(angle) || angle<0 || angle>180 || el('radarControls').disabled)return;
+ [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=true);
+ try{
+  const response=await radarServo.moveTo(pulseAt(angle,radarTravel));
+  if(!response)el('radarAngleStatus').textContent=el('radarMsg').textContent;
+ }finally{
+  [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=!radarTravel);
+ }
+}
+radarSlider.oninput=()=>showRadarAngle(radarSlider.valueAsNumber);
+radarSlider.onchange=commandRadarAngle;
+el('radarAngleForm').onsubmit=e=>{e.preventDefault();commandRadarAngle()};
+
+const joystick=el('cameraJoystick'), sensitivity=el('cameraSensitivity');
+let pointer=null, joystickBusy=false;
+try{
+ const stored=Number(localStorage.getItem('smartcar.cameraSensitivity'));
+ if(Number.isInteger(stored)&&stored>=1&&stored<=30)sensitivity.value=stored;
+}catch{}
+el('sensitivityValue').value=sensitivity.value;
+sensitivity.oninput=()=>{
+ el('sensitivityValue').value=sensitivity.value;
+ try{localStorage.setItem('smartcar.cameraSensitivity',sensitivity.value)}catch{}
+};
+function joystickVector(e){
+ const box=joystick.getBoundingClientRect();
+ const radius=box.width*.36;
+ const x=(e.clientX-box.left-box.width/2)/radius, y=(e.clientY-box.top-box.height/2)/radius;
+ const length=Math.max(1,Math.hypot(x,y));
+ return [x/length,y/length];
+}
+function drawJoystick(x,y){
+ joystick.style.setProperty('--joy-x',`${x*36}px`);
+ joystick.style.setProperty('--joy-y',`${y*36}px`);
+}
+async function nudgeCamera(x,y){
+ const controls=el('cameraControls'), axis=el('servoAxis'), status=el('joystickStatus');
+ if(joystickBusy || controls.disabled)return;
+ const axes=[['pan','Links','Rechts',x],['tilt','Hoch','Runter',y]].filter(([, , , amount])=>Math.abs(amount)>=.15);
+ if(!axes.length)return;
+ joystickBusy=true;
+ controls.disabled=axis.disabled=joystick.disabled=true;
+ status.textContent='Kamera wird ausgerichtet …';
+ try{
+  const moves=[];
+  for(const [name,start,end,amount] of axes){
+   const path='/camera-servo/'+name;
+   const state=await api(path);
+   const travel=servoTravel(state.points,start,end);
+   if(!travel)throw new Error(name==='pan'?'Zuerst links, Mitte und rechts kalibrieren.':'Zuerst hoch, Mitte und runter kalibrieren.');
+   const current=Number.isInteger(state.last)?angleAt(state.last,travel):90;
+   const angle=Math.max(0,Math.min(180,current+amount*sensitivity.valueAsNumber));
+   moves.push([path,pulseAt(angle,travel)]);
+  }
+  for(const [path,value] of moves)await api(path,{op:'move',value});
+  status.textContent='Kameraposition angefahren.';
+ }catch(e){status.textContent=e.message}
+ finally{
+  await cameraServo.refresh();
+  joystickBusy=false;
+  joystick.disabled=false;
+ }
+}
+joystick.onpointerdown=e=>{
+ if(!e.isPrimary || e.button!==0 || joystickBusy)return;
+ pointer=e.pointerId;
+ joystick.setPointerCapture(pointer);
+ drawJoystick(...joystickVector(e));
+};
+joystick.onpointermove=e=>{if(e.pointerId===pointer)drawJoystick(...joystickVector(e))};
+joystick.onpointerup=e=>{
+ if(e.pointerId!==pointer)return;
+ pointer=null;
+ drawJoystick(0,0);
+ nudgeCamera(...joystickVector(e));
+};
+joystick.onpointercancel=joystick.onlostpointercapture=()=>{pointer=null;drawJoystick(0,0)};
+joystick.onkeydown=e=>{
+ const direction={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+ if(!direction)return;
+ e.preventDefault();
+ if(!e.repeat)nudgeCamera(...direction);
+};
+
 el('driveSpeed').oninput=e=>el('drivePercent').textContent=e.target.value+' %';
 let driveBusy=false, held=null;
 async function endHold(){

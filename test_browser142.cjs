@@ -12,7 +12,8 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   page.on('pageerror',e=>errors.push(String(e)));
   let tv={devices:[],keys:['2','4','OK','Lauter','Leiser','Stumm','Sender +','Sender −'],fire:['Home','Zurück','OK'],rev:0,result:'',remaining:0};
   let chatReady=false;
-  const servoLimits=new Map();
+  const servoLimits=new Map(), servoMoves=[], servoLast=new Map();
+  let servoCalibrated=false;
   let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
   const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
     state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
@@ -37,8 +38,16 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
       const command=r.request().postDataJSON();
       if(command?.op==='limits')servoLimits.set(url.pathname,{min:command.min,max:command.max});
       const limits=servoLimits.get(url.pathname)??{min:1000,max:2000};
-      const last=command?.op==='move'?command.value:(tilt?1525:null);
-      return r.fulfill({json:{ok:true,points:tilt?{Mitte:1525}:{},last,limits}});
+      if(command?.op==='move')servoMoves.push([url.pathname,command.value]);
+      let points=tilt?{Mitte:1525}:{};
+      let last=command?.op==='move'?command.value:(tilt?1525:null);
+      if(servoCalibrated){
+        if(command?.op==='move')servoLast.set(url.pathname,command.value);
+        last=servoLast.get(url.pathname)??null;
+        points=url.pathname==='/radar-servo'?{Links:2500,Mitte:1500,Rechts:500}
+          :tilt?{Hoch:2000,Mitte:1500,Runter:1000}:{Links:1000,Mitte:1500,Rechts:2000};
+      }
+      return r.fulfill({json:{ok:true,points,last,limits}});
     }
     if(url.pathname==='/motor-bench')return r.fulfill({json:{ok:true,profiles:{M1:{position:'offen',pwm:25,invert:false}}}});
     if(url.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
@@ -278,6 +287,51 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.waitForTimeout(330);await page.keyboard.up('Space');
   await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Haltefahrt beendet.');
   assert.equal(holdOps[0],'prepare');assert.ok(holdOps.includes('refresh'));assert.equal(holdOps.at(-1),'release');
+  await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Kamera',exact:true}).click();
+  assert.ok(await page.locator('#cameraJoystick').isVisible());
+  assert.equal(await page.locator('#radarAngle').isVisible(),false);
+  const joystick=page.locator('#cameraJoystick');
+  const previousMoves=servoMoves.length;
+  await joystick.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#joystickStatus').textContent.includes('kalibrieren'));
+  assert.equal(servoMoves.length,previousMoves);
+  servoCalibrated=true;
+  await page.reload();
+  await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Ultraschall',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('#radarAngle').disabled);
+  assert.equal(await joystick.isVisible(),false);
+  await page.fill('#radarAngle','135');
+  await page.getByRole('button',{name:'Winkel anfahren'}).click();
+  await page.waitForFunction(()=>document.querySelector('#radarAngleStatus').textContent.includes('135°'));
+  assert.deepEqual(servoMoves.at(-1),['/radar-servo',1000]);
+  if(process.env.CONTROL_PREVIEW && width===1280){
+    await page.locator('#radarAngleForm').locator('xpath=..').screenshot({path:process.env.CONTROL_PREVIEW+'/ultraschall-regler.png'});
+  }
+  await page.locator('#radarAngleSlider').press('Home');
+  await page.waitForFunction(()=>document.querySelector('#radarAngleStatus').textContent.includes('0°'));
+  assert.deepEqual(servoMoves.at(-1),['/radar-servo',2500]);
+  await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Temperatur',exact:true}).click();
+  assert.ok(await page.locator('#envpanel').isVisible());
+  assert.equal(await page.locator('#radarAngle').isVisible(),false);
+  await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Kamera',exact:true}).click();
+  await page.fill('#cameraSensitivity','18');
+  await joystick.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#joystickStatus').textContent==='Kameraposition angefahren.');
+  assert.deepEqual(servoMoves.at(-1),['/camera-servo/pan',1600]);
+  if(process.env.CONTROL_PREVIEW && width===1280){
+    await joystick.locator('xpath=..').screenshot({path:process.env.CONTROL_PREVIEW+'/kamera-joystick.png'});
+  }
+  await joystick.scrollIntoViewIfNeeded();
+  const bounds=await joystick.boundingBox();
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x+bounds.width/2+44,bounds.y+bounds.height/2+44);
+  await page.mouse.up();
+  await page.waitForFunction(()=>!document.querySelector('#cameraJoystick').disabled);
+  assert.deepEqual(servoMoves.slice(-2).map(([path])=>path),['/camera-servo/pan','/camera-servo/tilt']);
+  await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Übersicht',exact:true}).click();
+  assert.ok(await page.locator('#radarAngle').isVisible() && await joystick.isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   console.log({width,polls,maxPending,writes,errors});
   await page.close();

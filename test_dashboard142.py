@@ -84,7 +84,7 @@ class Integration(unittest.TestCase):
                     run.assert_called_once()
         self.assertEqual(app.permanent_session_lifetime.total_seconds(), 7200)
         self.assertFalse(app.config['SESSION_REFRESH_EACH_REQUEST'])
-        self.assertIn(b'1.7.2', c.get('/').data)
+        self.assertIn(b'1.8.0', c.get('/').data)
         dash.d.base.sensor_data = dict(distance=4, near_latched=True)
         status = c.get('/v142/status')
         self.assertNotIn('Set-Cookie', status.headers)

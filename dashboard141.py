@@ -194,7 +194,7 @@ def set_performance():
 def report_startup():
     # One diagnostic line without credentials, camera data or IR key codes.
     print('INA226:', battery_monitor.snapshot(), flush=True)
-    print('SmartCar 1.7.2 | BME280={} IR={} sensors={} camera={}'.format(
+    print('SmartCar 1.8.0 | BME280={} IR={} sensors={} camera={}'.format(
         env.snapshot()['online'], ir.status()['ready'],
         bool(d.base.sensor_data), d.base.camera.status()['state']), flush=True)
 

@@ -11,6 +11,18 @@ Mit SmartCar steuerst du den Roboter vom Handy oder PC, prüfst die vier Motoren
 
 Die Fotos zeigen den Projektaufbau in verschiedenen Ausbaustufen. Die Screenshots stammen aus dem Dashboard im Browsertest mit Beispieldaten. Die Erweiterungen hängen von der installierten Hardware ab.
 
+### Dashboard 1.8.0
+
+Die Übersicht zeigt alle Bereiche. Die Reiter Kamera, Ultraschall, Temperatur, Fahren, Geräte und System zeigen die zugehörigen Bedienfelder. Der Browser ruft das Kamerabild in der Übersicht und im Kamerareiter ab.
+
+Der Ultraschallregler ordnet den gespeicherten Positionen Links, Mitte und Rechts die Winkel 0°, 90° und 180° zu. Dazwischen rechnet die Oberfläche den Puls abschnittsweise um. Die Anzeige ist ein aus dem Puls abgeleiteter Sollwinkel. Beim Loslassen des Reglers oder über die Grad-Eingabe fährt der Servo die Position an.
+
+Den Kamera-Joystick ziehen und loslassen oder mit den Pfeiltasten bedienen. Die Empfindlichkeit legt den maximalen Winkelschritt pro Bewegung fest. Die Endpunkte und die Mitte der betroffenen Achse müssen gespeichert sein. Ein diagonaler Ausschlag bewegt erst die horizontale und dann die vertikale Achse.
+
+| Ultraschallregler | Kamera-Joystick |
+| --- | --- |
+| ![Halbkreis bei 135 Grad](docs/ultraschall-regler.png) | ![Kreisförmiger Joystick mit vier Richtungspfeilen](docs/kamera-joystick.png) |
+
 ## Fahren und kalibrieren
 
 1. **Räder zuordnen.** Fahrzeug aufbocken, alle Räder freistellen und die Motorversorgung abschaltbar halten. Im Motorprüfstand M1 bis M4 jeweils kurz testen. Position aus Fahrzeugsicht auswählen, bei Bedarf die Drehrichtung umkehren und jedes Rad speichern. Erst mit vier verschiedenen Radpositionen ist die gemeinsame Fahrt möglich.
