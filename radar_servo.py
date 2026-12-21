@@ -7,7 +7,8 @@ from flask import jsonify, request
 
 PROFILE = Path(__file__).with_name('.smartcar-radar.json')
 DEFAULT_LIMITS = (1000, 2000)
-PULSE_RANGE = (250, 2750)
+RADAR_PULSE_RANGE = (250, 2750)
+CAMERA_PULSE_RANGE = (200, 4000)
 NAMES = ('Links', 'Mitte', 'Rechts')
 LOCK = threading.Lock()
 AXES = {'radar': (5, PROFILE, NAMES),
@@ -20,13 +21,13 @@ def valid(value, limits=DEFAULT_LIMITS):
     return type(value) is int and limits[0] <= value <= limits[1]
 
 
-def parse_limits(data):
+def parse_limits(data, pulse_range):
     if not isinstance(data, dict):
         raise ValueError('Pulsgrenzen prüfen.')
     lower, upper = data.get('min'), data.get('max')
-    if not (valid(lower, PULSE_RANGE) and valid(upper, PULSE_RANGE)
+    if not (valid(lower, pulse_range) and valid(upper, pulse_range)
             and lower < upper):
-        raise ValueError('Grenzen zwischen 250 und 2750 µs wählen. Die obere Grenze muss größer sein.')
+        raise ValueError(f'Grenzen zwischen {pulse_range[0]} und {pulse_range[1]} µs wählen. Die obere Grenze muss größer sein.')
     return lower, upper
 
 
@@ -55,13 +56,14 @@ def register(app):
         if axis not in AXES:
             return jsonify(ok=False,error='Achse unbekannt.'),404
         pin, profile, names = AXES[axis]
+        pulse_range = RADAR_PULSE_RANGE if axis == 'radar' else CAMERA_PULSE_RANGE
         limits_profile = profile.with_name(f'{profile.stem}-limits.json')
         if not LOCK.acquire(False):
             return jsonify(ok=False,error='Servo beschäftigt.'),409
         try:
             limits = DEFAULT_LIMITS
             if limits_profile.exists():
-                limits = parse_limits(json.loads(limits_profile.read_text()))
+                limits = parse_limits(json.loads(limits_profile.read_text()), pulse_range)
             points = json.loads(profile.read_text()) if profile.exists() else {}
             if not isinstance(points,dict) or any(k not in names or not valid(v, limits) for k,v in points.items()):
                 raise ValueError('Servoprofil prüfen.')
@@ -71,7 +73,7 @@ def register(app):
                     raise ValueError('Eingabe prüfen.')
                 op, value, name = b.get('op'), b.get('value'), b.get('name')
                 if op == 'limits':
-                    limits = parse_limits(b)
+                    limits = parse_limits(b, pulse_range)
                     if any(not valid(saved, limits) for saved in points.values()):
                         raise ValueError('Gespeicherte Positionen zuerst in den neuen Bereich verschieben.')
                     data = dict(min=limits[0], max=limits[1])

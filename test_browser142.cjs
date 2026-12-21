@@ -244,10 +244,10 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.waitForFunction(()=>document.querySelector('#cameraValue').value==='2250');
   await page.selectOption('#servoAxis','pan');
   await page.waitForFunction(()=>document.querySelector('#cameraMax').value==='2000');
-  await page.fill('#cameraMin','950');
-  await page.fill('#cameraMax','2075');
+  await page.fill('#cameraMin','200');
+  await page.fill('#cameraMax','4000');
   await page.click('#cameraLimits');
-  await page.waitForFunction(()=>document.querySelector('#cameraValue').max==='2075');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').max==='4000');
   await page.selectOption('#servoAxis','tilt');
   await page.waitForFunction(()=>document.querySelector('#cameraValue').min==='875');
   assert.equal(await page.inputValue('#radarMax'),'2100');

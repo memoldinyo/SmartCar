@@ -179,13 +179,13 @@
 <p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="cameraControls" disabled>
 <div class="bar">
-<label>Untergrenze (µs) <input id="cameraMin" type="number" min="250" max="2750" value="1000"></label>
-<label>Obergrenze (µs) <input id="cameraMax" type="number" min="250" max="2750" value="2000"></label>
+<label>Untergrenze (µs) <input id="cameraMin" type="number" min="200" max="4000" value="1000"></label>
+<label>Obergrenze (µs) <input id="cameraMax" type="number" min="200" max="4000" value="2000"></label>
 <button id="cameraLimits">Grenzen speichern</button>
 </div>
 <p id="cameraActiveLimits" class="note"></p>
 <p id="cameraLimitsMsg" role="status"></p>
-<p>Zulässiger Bereich 250–2750 µs je Achse. Nach dem Speichern in kleinen Schritten testen und die Blickrichtung prüfen.</p>
+<p>Einstellbereich der Software 200–4000 µs je Achse. Nach dem Speichern in kleinen Schritten testen und die Blickrichtung prüfen.</p>
 <label>Servopuls (µs) <input id="cameraValue" type="number" min="1000" max="2000" value="1500"></label>
 <label>Schrittweite (µs) <input id="cameraStep" type="number" min="1" max="500" step="1" value="50"></label>
 <div class="bar"><button id="cameraMinus">−50 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+50 µs</button></div>
@@ -560,7 +560,7 @@ function bindServo(prefix, axis, onState){
    data.min=minInput.valueAsNumber;
    data.max=maxInput.valueAsNumber;
    if(!isInRange(minInput,data.min) || !isInRange(maxInput,data.max) || data.min>=data.max){
-    throw new Error('Grenzen zwischen 250 und 2750 µs wählen. Die obere Grenze muss größer sein.');
+    throw new Error(`Grenzen zwischen ${minInput.min} und ${maxInput.max} µs wählen. Die obere Grenze muss größer sein.`);
    }
   }
   const r=await api(!axis?'/radar-servo':'/camera-servo/'+axis.value,data);
