@@ -117,15 +117,17 @@
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
 <label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
-<section class="panel"><h2>Ultraschallservo</h2><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Mit ±25 µs nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
+<section class="panel"><h2>Ultraschallservo</h2><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="radarControls" disabled><label>Servopuls (µs) <input id="radarValue" type="number" min="1000" max="2000" value="1500"></label>
-<div class="bar"><button id="radarMinus">−25 µs</button><button id="radarTest">Position testen</button><button id="radarPlus">+25 µs</button></div>
+<label>Schrittweite (µs) <input id="radarStep" type="number" min="1" max="500" step="1" value="50"></label>
+<div class="bar"><button id="radarMinus">−50 µs</button><button id="radarTest">Position testen</button><button id="radarPlus">+50 µs</button></div>
 <label>Position <select id="radarName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
 <div class="bar"><button id="radarSave">Position speichern</button><button id="radarRecall">Gespeicherte Position anfahren</button></div></fieldset>
 <p id="radarPoints"></p><p id="radarMsg" role="status"></p></section><section class="panel"><h2>Kameraservos</h2><label>Achse <select id="servoAxis"><option value="pan">Kamera links/rechts</option><option value="tilt">Kamera hoch/runter</option></select></label>
-<p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Mit ±25 µs nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
+<p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="cameraControls" disabled><label>Servopuls (µs) <input id="cameraValue" type="number" min="1000" max="2000" value="1500"></label>
-<div class="bar"><button id="cameraMinus">−25 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+25 µs</button></div>
+<label>Schrittweite (µs) <input id="cameraStep" type="number" min="1" max="500" step="1" value="50"></label>
+<div class="bar"><button id="cameraMinus">−50 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+50 µs</button></div>
 <label>Position <select id="cameraName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
 <div class="bar"><button id="cameraSave">Position speichern</button><button id="cameraRecall">Gespeicherte Position anfahren</button></div></fieldset>
 <p id="cameraPoints"></p><p id="cameraMsg" role="status"></p></section><section class="panel"><h2>Motorprüfstand</h2><p>Ein Rad pro Impuls · 100 Hz. <label>Testdauer (ms) <input id="mbDuration" type="number" min="10" max="5000" step="10" value="250"></label> Vorwärts bedeutet Fahrtrichtung des Autos.</p>
@@ -457,22 +459,38 @@ async function loadMotorProfiles(){
 el('mbRetry').onclick=loadMotorProfiles;loadMotorProfiles();
 function bindServo(prefix, axis){
  const field=suffix=>el(prefix+suffix);
- async function radarRequest(op,delta=0){
+ const step=field('Step'), minus=field('Minus'), plus=field('Plus');
+ const isInRange=(input,value)=>Number.isInteger(value) && value>=Number(input.min) && value<=Number(input.max);
+ async function radarRequest(op,direction=0){
  const box=field('Controls'), input=field('Value');
  if(axis)axis.disabled=true;
  const names=axis?.value==='tilt'?['Hoch','Mitte','Runter']:['Links','Mitte','Rechts'];
  if(!op){field('Name').replaceChildren(...names.map(k=>new Option(k,k)));field('Name').value='Mitte';input.value=1500}
  box.disabled=true;
  try{
-  const value=Number(input.value)+delta;
+  let value=input.valueAsNumber;
+  if(direction){
+   if(!isInRange(step,step.valueAsNumber)){
+    throw new Error('Schrittweite von 1 bis 500 µs eingeben.');
+   }
+   if(!isInRange(input,value)){
+    throw new Error('Servopuls von 1000 bis 2000 µs eingeben.');
+   }
+   value=Math.max(Number(input.min),Math.min(Number(input.max),value+direction*step.valueAsNumber));
+  }
   const r=await api(!axis?'/radar-servo':'/camera-servo/'+axis.value,op?{op,value,name:field('Name').value}:undefined);
   if(r.last!==null)input.value=r.last;
   field('Points').textContent=names.map(k=>k+' '+(r.points[k]?r.points[k]+' µs':'offen')).join(' · ');
   field('Msg').textContent=op==='save'?'Gespeichert.':op?'Servopuls ausgegeben. Blickrichtung prüfen.':'Bereit.';
  }catch(e){field('Msg').textContent=e.message}finally{box.disabled=false;if(axis)axis.disabled=false}
 }
-field('Minus').onclick=()=>radarRequest('move',-25);
-field('Plus').onclick=()=>radarRequest('move',25);
+step.oninput=()=>{
+ const amount=isInRange(step,step.valueAsNumber) ? step.value+' µs' : '';
+ minus.textContent='−'+amount;
+ plus.textContent='+'+amount;
+};
+minus.onclick=()=>radarRequest('move',-1);
+plus.onclick=()=>radarRequest('move',1);
 field('Test').onclick=()=>radarRequest('move');
 field('Save').onclick=()=>radarRequest('save');
 field('Recall').onclick=()=>radarRequest('recall');

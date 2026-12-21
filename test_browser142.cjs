@@ -31,9 +31,11 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
       assert.deepEqual(r.request().postDataJSON(),{direction:'vor',speed:100,duration:870});
       return r.fulfill({json:{ok:true}});
     }
-    if(url.pathname==='/camera-servo/pan')return r.fulfill({json:{ok:true,points:{},last:null}});
-    if(url.pathname==='/camera-servo/tilt')return r.fulfill({json:{ok:true,points:{Mitte:1525},last:1525}});
-    if(url.pathname==='/radar-servo')return r.fulfill({json:{ok:true,points:{},last:null}});
+    if(url.pathname.startsWith('/camera-servo/') || url.pathname==='/radar-servo'){
+      const tilt=url.pathname.endsWith('/tilt');
+      const command=r.request().postDataJSON();
+      return r.fulfill({json:{ok:true,points:tilt?{Mitte:1525}:{},last:command?.value??(tilt?1525:null)}});
+    }
     if(url.pathname==='/motor-bench')return r.fulfill({json:{ok:true,profiles:{M1:{position:'offen',pwm:25,invert:false}}}});
     if(url.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
     if(url.pathname.startsWith('/v14/power/')){
@@ -194,6 +196,20 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   assert.ok(await page.locator('#mbReady').isChecked());
   await page.selectOption('#servoAxis','tilt');
   await page.waitForFunction(()=>document.querySelector('#cameraPoints').textContent.includes('Hoch') && document.querySelector('#cameraValue').value==='1525');
+  await page.fill('#radarStep','120');
+  assert.equal(await page.textContent('#radarPlus'),'+120 µs');
+  await page.click('#radarPlus');
+  await page.waitForFunction(()=>document.querySelector('#radarValue').value==='1620');
+  await page.fill('#cameraStep','200');
+  await page.click('#cameraMinus');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').value==='1325');
+  await page.fill('#cameraValue','1950');
+  await page.click('#cameraPlus');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').value==='2000');
+  await page.fill('#cameraStep','0');
+  await page.click('#cameraMinus');
+  assert.match(await page.textContent('#cameraMsg'),/1 bis 500/);
+  assert.equal(await page.inputValue('#radarStep'),'120');
   await page.fill('#driveDuration','870');await page.locator('#driveSpeed').fill('100');
   await page.getByRole('button',{name:'↑ Vorwärts',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#driveMsg').textContent==='Fahrschritt beendet.');
