@@ -120,11 +120,13 @@
 <section class="panel"><h2>Ultraschallservo</h2><p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="radarControls" disabled>
 <div class="bar">
-<label>Rechtsgrenze (µs) <input id="radarMin" type="number" min="500" max="1500" value="1000"></label>
-<label>Linksgrenze (µs) <input id="radarMax" type="number" min="1500" max="2500" value="2000"></label>
+<label>Rechtsgrenze (µs) <input id="radarMin" type="number" min="250" max="2750" value="1000"></label>
+<label>Linksgrenze (µs) <input id="radarMax" type="number" min="250" max="2750" value="2000"></label>
 <button id="radarLimits">Grenzen speichern</button>
 </div>
-<p>Grenzen speichern bewegt den Servo nicht. Erweitere den Bereich schrittweise und prüfe den Schwenkweg.</p>
+<p id="radarActiveLimits" class="note"></p>
+<p id="radarLimitsMsg" role="status"></p>
+<p>Zulässiger Bereich 250–2750 µs. Speichern bewegt den Servo nicht. Erweitere den Bereich schrittweise und prüfe den Schwenkweg.</p>
 <label>Servopuls (µs) <input id="radarValue" type="number" min="1000" max="2000" value="1500"></label>
 <label>Schrittweite (µs) <input id="radarStep" type="number" min="1" max="500" step="1" value="50"></label>
 <div class="bar"><button id="radarMinus">−50 µs</button><button id="radarTest">Position testen</button><button id="radarPlus">+50 µs</button></div>
@@ -134,11 +136,13 @@
 <p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
 <fieldset id="cameraControls" disabled>
 <div class="bar">
-<label>Untergrenze (µs) <input id="cameraMin" type="number" min="500" max="1500" value="1000"></label>
-<label>Obergrenze (µs) <input id="cameraMax" type="number" min="1500" max="2500" value="2000"></label>
+<label>Untergrenze (µs) <input id="cameraMin" type="number" min="250" max="2750" value="1000"></label>
+<label>Obergrenze (µs) <input id="cameraMax" type="number" min="250" max="2750" value="2000"></label>
 <button id="cameraLimits">Grenzen speichern</button>
 </div>
-<p>Die Grenzen gelten für die gewählte Achse. Nach dem Speichern in kleinen Schritten testen und die Blickrichtung prüfen.</p>
+<p id="cameraActiveLimits" class="note"></p>
+<p id="cameraLimitsMsg" role="status"></p>
+<p>Zulässiger Bereich 250–2750 µs je Achse. Nach dem Speichern in kleinen Schritten testen und die Blickrichtung prüfen.</p>
 <label>Servopuls (µs) <input id="cameraValue" type="number" min="1000" max="2000" value="1500"></label>
 <label>Schrittweite (µs) <input id="cameraStep" type="number" min="1" max="500" step="1" value="50"></label>
 <div class="bar"><button id="cameraMinus">−50 µs</button><button id="cameraTest">Position testen</button><button id="cameraPlus">+50 µs</button></div>
@@ -475,11 +479,24 @@ function bindServo(prefix, axis){
  const field=suffix=>el(prefix+suffix);
  const step=field('Step'), minus=field('Minus'), plus=field('Plus');
  const isInRange=(input,value)=>Number.isInteger(value) && value>=Number(input.min) && value<=Number(input.max);
+ const stepKey=()=> 'smartcar.servoStep.'+(axis?.value ?? prefix);
+ function renderStep(){
+  const amount=isInRange(step,step.valueAsNumber) ? step.value+' µs' : '';
+  minus.textContent='−'+amount;
+  plus.textContent='+'+amount;
+ }
+ function loadStep(){
+  let stored;
+  try{stored=Number(localStorage.getItem(stepKey()))}catch{}
+  step.value=isInRange(step,stored)?stored:step.defaultValue;
+  renderStep();
+ }
  async function radarRequest(op,direction=0){
  const box=field('Controls'), input=field('Value');
  if(axis)axis.disabled=true;
  const names=axis?.value==='tilt'?['Hoch','Mitte','Runter']:['Links','Mitte','Rechts'];
- if(!op){field('Name').replaceChildren(...names.map(k=>new Option(k,k)));field('Name').value='Mitte';input.value=1500}
+ const feedback=field(op==='limits'?'LimitsMsg':'Msg');
+ if(!op){field('LimitsMsg').textContent='';loadStep();field('Name').replaceChildren(...names.map(k=>new Option(k,k)));field('Name').value='Mitte';input.value=1500}
  let ready=Boolean(op);
  box.disabled=true;
  try{
@@ -495,25 +512,35 @@ function bindServo(prefix, axis){
   }
   const data=op?{op,value,name:field('Name').value}:undefined;
   if(op==='limits'){
-   data.min=field('Min').valueAsNumber;
-   data.max=field('Max').valueAsNumber;
+   const minInput=field('Min'), maxInput=field('Max');
+   data.min=minInput.valueAsNumber;
+   data.max=maxInput.valueAsNumber;
+   if(!isInRange(minInput,data.min) || !isInRange(maxInput,data.max) || data.min>=data.max){
+    throw new Error('Grenzen zwischen 250 und 2750 µs wählen. Die obere Grenze muss größer sein.');
+   }
   }
   const r=await api(!axis?'/radar-servo':'/camera-servo/'+axis.value,data);
   if(r.limits){
-   field('Min').value=input.min=r.limits.min;
-   field('Max').value=input.max=r.limits.max;
-   if(!isInRange(input,input.valueAsNumber))input.value=1500;
+   input.min=r.limits.min;
+   input.max=r.limits.max;
+   field('ActiveLimits').textContent=`Aktiver Bereich ${input.min}–${input.max} µs`;
+   if(!op || op==='limits'){
+    field('Min').value=input.min;
+    field('Max').value=input.max;
+   }
+   if(!isInRange(input,input.valueAsNumber))input.value=Math.max(r.limits.min,Math.min(r.limits.max,1500));
   }
   if(isInRange(input,r.last))input.value=r.last;
   ready=true;
   field('Points').textContent=names.map(k=>k+' '+(r.points[k]?r.points[k]+' µs':'offen')).join(' · ');
-  field('Msg').textContent=op==='limits'?'Pulsgrenzen gespeichert.':op==='save'?'Gespeichert.':op?'Servopuls ausgegeben. Blickrichtung prüfen.':'Bereit.';
- }catch(e){field('Msg').textContent=e.message}finally{box.disabled=!ready;if(axis)axis.disabled=false}
+  feedback.textContent=op==='limits'?'Pulsgrenzen gespeichert.':op==='save'?'Gespeichert.':op?'Servopuls ausgegeben. Blickrichtung prüfen.':'Bereit.';
+ }catch(e){feedback.textContent=e.message}finally{box.disabled=!ready;if(axis)axis.disabled=false}
 }
 step.oninput=()=>{
- const amount=isInRange(step,step.valueAsNumber) ? step.value+' µs' : '';
- minus.textContent='−'+amount;
- plus.textContent='+'+amount;
+ renderStep();
+ if(isInRange(step,step.valueAsNumber)){
+  try{localStorage.setItem(stepKey(),step.value)}catch{}
+ }
 };
 minus.onclick=()=>radarRequest('move',-1);
 plus.onclick=()=>radarRequest('move',1);
@@ -521,6 +548,7 @@ field('Test').onclick=()=>radarRequest('move');
 field('Save').onclick=()=>radarRequest('save');
 field('Recall').onclick=()=>radarRequest('recall');
 if(axis)axis.onchange=()=>radarRequest();
+field('Min').oninput=field('Max').oninput=()=>{field('LimitsMsg').textContent='Grenzen noch nicht gespeichert.';};
 field('Limits').onclick=()=>radarRequest('limits');
 radarRequest();
 }

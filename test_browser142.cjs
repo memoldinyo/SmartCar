@@ -242,6 +242,30 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.selectOption('#servoAxis','tilt');
   await page.waitForFunction(()=>document.querySelector('#cameraValue').min==='875');
   assert.equal(await page.inputValue('#radarMax'),'2100');
+  assert.equal(await page.inputValue('#cameraStep'),'200');
+  await page.fill('#radarMin','800');
+  await page.fill('#radarValue','1000');
+  await page.click('#radarMinus');
+  await page.waitForFunction(()=>document.querySelector('#radarValue').value==='900');
+  assert.equal(await page.inputValue('#radarMin'),'800');
+  assert.match(await page.textContent('#radarActiveLimits'),/900–2100/);
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#radarValue').min==='900');
+  assert.equal(await page.inputValue('#radarMin'),'900');
+  assert.equal(await page.inputValue('#radarStep'),'120');
+  await page.fill('#radarMin','249');
+  await page.fill('#radarMax','2751');
+  await page.click('#radarLimits');
+  assert.match(await page.textContent('#radarLimitsMsg'),/250 und 2750/);
+  assert.match(await page.textContent('#radarActiveLimits'),/900–2100/);
+  await page.fill('#radarMin','300');
+  await page.fill('#radarMax','2600');
+  await page.click('#radarLimits');
+  await page.waitForFunction(()=>document.querySelector('#radarActiveLimits').textContent.includes('300–2600'));
+  await page.selectOption('#servoAxis','tilt');
+  await page.waitForFunction(()=>document.querySelector('#cameraValue').max==='2250');
+  assert.equal(await page.inputValue('#cameraStep'),'200');
+
 
   await page.fill('#driveDuration','870');await page.locator('#driveSpeed').fill('100');
   await page.getByRole('button',{name:'↑ Vorwärts',exact:true}).click();

@@ -7,7 +7,7 @@ from flask import jsonify, request
 
 PROFILE = Path(__file__).with_name('.smartcar-radar.json')
 DEFAULT_LIMITS = (1000, 2000)
-PULSE_RANGE = (500, 2500)
+PULSE_RANGE = (250, 2750)
 NAMES = ('Links', 'Mitte', 'Rechts')
 LOCK = threading.Lock()
 AXES = {'radar': (5, PROFILE, NAMES),
@@ -25,8 +25,8 @@ def parse_limits(data):
         raise ValueError('Pulsgrenzen prüfen.')
     lower, upper = data.get('min'), data.get('max')
     if not (valid(lower, PULSE_RANGE) and valid(upper, PULSE_RANGE)
-            and lower < upper and lower <= 1500 <= upper):
-        raise ValueError('Grenzen zwischen 500 und 2500 µs wählen. 1500 µs muss im Bereich liegen.')
+            and lower < upper):
+        raise ValueError('Grenzen zwischen 250 und 2750 µs wählen. Die obere Grenze muss größer sein.')
     return lower, upper
 
 
