@@ -141,7 +141,10 @@
 <section class="panel" data-panel="drive"><h2>Fahrsteuerung</h2>
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
 <label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
-<p id="driveKeysHelp" class="note" hidden>Pfeiltasten oder W/A/S/D zum Fahren · Esc zum Stoppen.</p>
+<div id="driveKeysControls" hidden>
+<label><input id="driveKeyboard" type="checkbox" aria-describedby="driveKeysHelp"> Fahren per Tastatur</label>
+<p id="driveKeysHelp" class="note">Pfeiltasten zum Fahren · Esc zum Stoppen. Die Einstellung gilt für diesen Browser.</p>
+</div>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
 <section class="panel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
 <div class="servo-gauge" id="radarGauge" aria-hidden="true" data-unset></div>
@@ -624,7 +627,7 @@ function setView(view){
  document.querySelectorAll('.layout > .stack').forEach(stack=>{
   stack.hidden=!Array.from(stack.children).some(panel=>!panel.hidden);
  });
- el('driveKeysHelp').hidden=view!=='drive';
+ el('driveKeysControls').hidden=view!=='drive';
  if(view==='overview')endKeyboardHold();
  else if(view!=='drive')endHold();
  if(perfState)syncStream(perfState.settings.paused);
@@ -820,10 +823,16 @@ async function driveStep(direction){
   finally{if(direction!=='stopp')driveBusy=false}
 }
 const driveKeys=new Map([
- ['arrowup','vor'],['w','vor'],['arrowdown','zurück'],['s','zurück'],
- ['arrowleft','links'],['a','links'],['arrowright','rechts'],['d','rechts']
+ ['arrowup','vor'],['arrowdown','zurück'],['arrowleft','links'],['arrowright','rechts']
 ]);
 const driveTab=document.querySelector('[data-view="drive"]');
+const driveKeyboard=el('driveKeyboard');
+const driveKeyboardKey='smartcar.driveKeyboard';
+try{driveKeyboard.checked=localStorage.getItem(driveKeyboardKey)==='true'}catch{}
+driveKeyboard.onchange=()=>{
+ if(!driveKeyboard.checked)endKeyboardHold();
+ try{localStorage.setItem(driveKeyboardKey,String(driveKeyboard.checked))}catch{}
+};
 const editTarget='input, textarea, select, [contenteditable], [role="textbox"]';
 function endKeyboardHold(){
  if(typeof held?.owner==='string')endHold(held.owner);
@@ -837,7 +846,7 @@ document.addEventListener('keydown',e=>{
   return;
  }
  const direction=driveKeys.get(key);
- if(!direction||e.target.closest(editTarget))return;
+ if(!driveKeyboard.checked||!direction||e.target.closest(editTarget))return;
  e.preventDefault();
  if(e.repeat)return;
  if(el('driveHold').checked)beginHold(direction,key);
