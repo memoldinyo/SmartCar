@@ -13,7 +13,7 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   let tv={devices:[],keys:['2','4','OK','Lauter','Leiser','Stumm','Sender +','Sender −'],fire:['Home','Zurück','OK'],rev:0,result:'',remaining:0};
   let chatReady=false;
   const servoLimits=new Map(), servoMoves=[], servoLast=new Map();
-  let servoCalibrated=false;
+  let servoCalibrated=false, partialCamera=false;
   let pending=0,maxPending=0, polls=0, writes=0, offline=false, echoTimeout=false, mode='normal';
   const p={profile:'standard',revision:0,settings:{width:640,height:480,fps:20,quality:75,ai_ms:500,paused:false},
     state:'Live',fps:18.9,actual:[640,480],ai_count:0,ai_last_ms:null};
@@ -46,6 +46,9 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
         last=servoLast.get(url.pathname)??null;
         points=url.pathname==='/radar-servo'?{Links:2500,Mitte:1500,Rechts:500}
           :tilt?{Hoch:2000,Mitte:1500,Runter:1000}:{Links:1000,Mitte:1500,Rechts:2000};
+        if(partialCamera && url.pathname.startsWith('/camera-servo/')){
+          points=tilt?{}:{Mitte:2550,Rechts:1550};
+        }
       }
       return r.fulfill({json:{ok:true,points,last,limits}});
     }
@@ -296,6 +299,15 @@ const html=require('node:fs').readFileSync(__dirname+'/dashboard141.html','utf8'
   await page.waitForFunction(()=>document.querySelector('#joystickStatus').textContent.includes('kalibrieren'));
   assert.equal(servoMoves.length,previousMoves);
   servoCalibrated=true;
+  partialCamera=true;
+  await joystick.press('ArrowLeft');
+  await page.waitForFunction(()=>document.querySelector('#joystickStatus').textContent.includes('Ende des kalibrierten Bereichs'));
+  assert.equal(servoMoves.length,previousMoves);
+  await joystick.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#joystickStatus').textContent==='Kameraposition angefahren.');
+  assert.deepEqual(servoMoves.at(-1),['/camera-servo/pan',2439]);
+  partialCamera=false;
+  servoLast.clear();
   await page.reload();
   await page.getByRole('navigation',{name:'Dashboardansicht'}).getByRole('button',{name:'Ultraschall',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#radarAngle').disabled);

@@ -17,7 +17,7 @@ Die Übersicht zeigt alle Bereiche. Die Reiter Kamera, Ultraschall, Temperatur, 
 
 Der Ultraschallregler ordnet den gespeicherten Positionen Links, Mitte und Rechts die Winkel 0°, 90° und 180° zu. Dazwischen rechnet die Oberfläche den Puls abschnittsweise um. Die Anzeige ist ein aus dem Puls abgeleiteter Sollwinkel. Beim Loslassen des Reglers oder über die Grad-Eingabe fährt der Servo die Position an.
 
-Den Kamera-Joystick ziehen und loslassen oder mit den Pfeiltasten bedienen. Die Empfindlichkeit legt den maximalen Winkelschritt pro Bewegung fest. Die Endpunkte und die Mitte der betroffenen Achse müssen gespeichert sein. Ein diagonaler Ausschlag bewegt erst die horizontale und dann die vertikale Achse.
+Den Kamera-Joystick ziehen und loslassen oder mit den Pfeiltasten bedienen. Die Empfindlichkeit legt den maximalen Winkelschritt pro Bewegung fest. Für jede Achse müssen die Mitte und mindestens ein Endpunkt gespeichert sein. Der Joystick lässt nur Bewegungen im eingemessenen Teilbereich zu. Die horizontale Achse fährt beim Wechsel auf die andere Seite zuerst die kalibrierte Mitte an. Nach einem Dienstneustart fährt sie bei der ersten Bewegung ebenfalls zuerst die gespeicherte Mitte an. Ein diagonaler Ausschlag bewegt erst die horizontale und dann die vertikale Achse.
 
 | Ultraschallregler | Kamera-Joystick |
 | --- | --- |

@@ -173,7 +173,7 @@
 </button>
 <label for="cameraSensitivity">Empfindlichkeit · bis <output id="sensitivityValue">10</output>° pro Bewegung</label>
 <input id="cameraSensitivity" type="range" min="1" max="30" step="1" value="10">
-<p id="joystickHelp" class="note">In Blickrichtung ziehen und loslassen oder Pfeiltasten nutzen. Speichere zuerst die Mitte und beide Endpositionen der jeweiligen Achse.</p>
+<p id="joystickHelp" class="note">In Blickrichtung ziehen und loslassen oder Pfeiltasten nutzen. Speichere die Mitte und mindestens eine Endposition je Achse. Der Joystick nutzt den kalibrierten Bereich.</p>
 <p id="joystickStatus" role="status" class="note"></p>
 </div><label>Achse <select id="servoAxis"><option value="pan">Kamera links/rechts</option><option value="tilt">Kamera hoch/runter</option></select></label>
 <p>Zuerst 1500 µs testen und die Blickrichtung prüfen. Schrittweite wählen und mit Plus oder Minus nachstellen. Vor dem mechanischen Anschlag stoppen.</p>
@@ -609,6 +609,7 @@ function pulseAt(angle,[start,center,end]){
  return Math.round(angle<=90 ? start+(center-start)*angle/90 : center+(end-center)*(angle-90)/90);
 }
 function angleAt(pulse,[start,center,end]){
+ if(pulse===center)return 90;
  const angle=(pulse-center)*(end-start)<=0 ? 90*(pulse-start)/(center-start) : 90+90*(pulse-center)/(end-center);
  return Math.max(0,Math.min(180,angle));
 }
@@ -697,18 +698,29 @@ async function nudgeCamera(x,y){
  controls.disabled=axis.disabled=joystick.disabled=true;
  status.textContent='Kamera wird ausgerichtet …';
  try{
-  const moves=[];
+  const moves=[], notes=[];
   for(const [name,start,end,amount] of axes){
    const path='/camera-servo/'+name;
    const state=await api(path);
-   const travel=servoTravel(state.points,start,end);
-   if(!travel)throw new Error(name==='pan'?'Zuerst links, Mitte und rechts kalibrieren.':'Zuerst hoch, Mitte und runter kalibrieren.');
-   const current=Number.isInteger(state.last)?angleAt(state.last,travel):90;
-   const angle=Math.max(0,Math.min(180,current+amount*sensitivity.valueAsNumber));
-   moves.push([path,pulseAt(angle,travel)]);
+   const center=state.points.Mitte, first=state.points[start]??center, last=state.points[end]??center;
+   const label=name==='pan'?'Links/rechts':'Hoch/runter';
+   if(!Number.isInteger(center)||first===last||(first-center)*(last-center)>0){
+    notes.push(label+' kalibrieren.');
+    continue;
+   }
+   const travel=[first,center,last];
+   const minimum=first===center?90:0, maximum=last===center?90:180;
+   const pulse=Number.isInteger(state.last)?Math.max(Math.min(...travel),Math.min(Math.max(...travel),state.last)):center;
+   const current=angleAt(pulse,travel);
+   const target=Math.max(minimum,Math.min(maximum,current+amount*sensitivity.valueAsNumber));
+   if(target===current){
+    notes.push(label+': Ende des kalibrierten Bereichs.');
+    continue;
+   }
+   moves.push([path,pulseAt(target,travel)]);
   }
   for(const [path,value] of moves)await api(path,{op:'move',value});
-  status.textContent='Kameraposition angefahren.';
+  status.textContent=[moves.length?'Kameraposition angefahren.':'',...notes].filter(Boolean).join(' ');
  }catch(e){status.textContent=e.message}
  finally{
   await cameraServo.refresh();

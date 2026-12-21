@@ -49,6 +49,17 @@ def move(value, pin=5):
         lgpio.gpiochip_close(h)
 
 
+def move_axis(axis, value, pin, points):
+    center = points.get('Mitte')
+    previous = last_commands.get(axis)
+    if (axis == 'pan' and center is not None and value != center
+            and (previous is None or (previous - center) * (value - center) < 0)):
+        move(center, pin)
+        last_commands[axis] = center
+    move(value, pin)
+    last_commands[axis] = value
+
+
 def register(app):
     @app.route('/radar-servo', methods=['GET', 'POST'])
     @app.route('/camera-servo/<axis>', methods=['GET', 'POST'])
@@ -84,8 +95,7 @@ def register(app):
                 if not valid(value, limits):
                     raise ValueError(f'Position fehlt oder liegt außerhalb von {limits[0]}–{limits[1]} µs.')
                 if op in ('move','recall'):
-                    move(value, pin)
-                    last_commands[axis] = value
+                    move_axis(axis, value, pin, points)
                 elif op == 'save' and name in names and value == last_commands.get(axis):
                     points[name] = value
                     if len(set(points.values())) != len(points):
