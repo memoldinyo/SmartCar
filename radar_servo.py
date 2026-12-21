@@ -6,6 +6,9 @@ from pathlib import Path
 from flask import jsonify, request
 
 PROFILE = Path(__file__).with_name('.smartcar-radar.json')
+LIMITS_PROFILE = PROFILE.with_name('.smartcar-radar-limits.json')
+DEFAULT_LIMITS = (1000, 2000)
+RADAR_RANGE = (500, 2500)
 NAMES = ('Links', 'Mitte', 'Rechts')
 LOCK = threading.Lock()
 AXES = {'radar': (5, PROFILE, NAMES),
@@ -14,8 +17,22 @@ AXES = {'radar': (5, PROFILE, NAMES),
 last_commands = {}
 
 
-def valid(value):
-    return type(value) is int and 1000 <= value <= 2000
+def valid(value, limits=DEFAULT_LIMITS):
+    return type(value) is int and limits[0] <= value <= limits[1]
+
+
+def radar_limits(data):
+    lower, upper = data.get('min'), data.get('max')
+    if not (valid(lower, RADAR_RANGE) and valid(upper, RADAR_RANGE)
+            and lower < upper and lower <= 1500 <= upper):
+        raise ValueError('Grenzen zwischen 500 und 2500 µs wählen. 1500 µs muss im Bereich liegen.')
+    return lower, upper
+
+
+def save_profile(path, data):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
 
 
 def move(value, pin=5):
@@ -40,18 +57,28 @@ def register(app):
         if not LOCK.acquire(False):
             return jsonify(ok=False,error='Servo beschäftigt.'),409
         try:
+            limits = DEFAULT_LIMITS
+            if axis == 'radar' and LIMITS_PROFILE.exists():
+                limits = radar_limits(json.loads(LIMITS_PROFILE.read_text()))
             points = json.loads(profile.read_text()) if profile.exists() else {}
-            if not isinstance(points,dict) or any(k not in names or not valid(v) for k,v in points.items()):
+            if not isinstance(points,dict) or any(k not in names or not valid(v, limits) for k,v in points.items()):
                 raise ValueError('Servoprofil prüfen.')
             if request.method == 'POST':
                 b = request.get_json(silent=True)
                 if not isinstance(b,dict):
                     raise ValueError('Eingabe prüfen.')
                 op, value, name = b.get('op'), b.get('value'), b.get('name')
+                if op == 'limits' and axis == 'radar':
+                    limits = radar_limits(b)
+                    if any(not valid(saved, limits) for saved in points.values()):
+                        raise ValueError('Gespeicherte Positionen zuerst in den neuen Bereich verschieben.')
+                    data = dict(min=limits[0], max=limits[1])
+                    save_profile(LIMITS_PROFILE, data)
+                    return jsonify(ok=True, points=points, last=last_commands.get(axis), limits=data)
                 if op == 'recall' and name in names:
                     value = points.get(name)
-                if not valid(value):
-                    raise ValueError('Position fehlt oder liegt außerhalb von 1000–2000 µs.')
+                if not valid(value, limits):
+                    raise ValueError(f'Position fehlt oder liegt außerhalb von {limits[0]}–{limits[1]} µs.')
                 if op in ('move','recall'):
                     move(value, pin)
                     last_commands[axis] = value
@@ -61,12 +88,13 @@ def register(app):
                         raise ValueError('Die Positionen müssen unterschiedlich sein.')
                     if len(points)==3 and not min(points[names[0]],points[names[2]]) < points['Mitte'] < max(points[names[0]],points[names[2]]):
                         raise ValueError('Mitte muss zwischen den Endpositionen liegen.')
-                    tmp=profile.with_suffix('.tmp')
-                    tmp.write_text(json.dumps(points))
-                    tmp.replace(profile)
+                    save_profile(profile, points)
                 else:
                     raise ValueError('Position zuerst anfahren und am Fahrzeug prüfen.')
-            return jsonify(ok=True,points=points,last=last_commands.get(axis))
+            result = dict(ok=True, points=points, last=last_commands.get(axis))
+            if axis == 'radar':
+                result['limits'] = dict(min=limits[0], max=limits[1])
+            return jsonify(result)
         except ValueError as exc:
             return jsonify(ok=False,error=str(exc)),400
         except Exception:
