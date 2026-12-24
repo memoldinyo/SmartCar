@@ -275,6 +275,8 @@ class WaveViewer:
                     generation=token
                 poses=model.detect(rgb,rect)
                 info,target=tracker.update(poses,t)
+                if on_poses:
+                    on_poses(poses)
                 with self.lock:
                     if token==self.generation:
                         self.result=(t,info,target,poses)
@@ -291,6 +293,13 @@ class WaveViewer:
 
     def status(self):
         return self.snapshot()[:2]
+
+    def latest(self):
+        """Newest result with its time: (time, info, target, poses), or None if too old."""
+        with self.lock:
+            if self.result and time.monotonic()-self.result[0] <= FRESH:
+                return self.result
+        return None
 
     def snapshot(self):
         with self.lock:
@@ -326,4 +335,5 @@ class WaveViewer:
         return frame,text
 
 
+on_poses = None  # Set by greeting.py: gets the people of every result.
 viewer = WaveViewer()

@@ -10,3 +10,4 @@ media14/
 node_modules/
 *.tflite
 *.sock
+*.npz

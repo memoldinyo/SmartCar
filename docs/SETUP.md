@@ -64,7 +64,16 @@ Lokal unter `http://127.0.0.1:8080/` anmelden. Vom PC aus ist mit `ssh -L 8080:1
 
 Für Fire TV auf dem Stick ADB-Debugging aktivieren, mit `adb connect STICK-IP:5555` unter dem Dienstbenutzer verbinden und den Dialog am Fernseher bestätigen. Vor dem Dienststart `SMARTCAR_FIRE_TV_IPS` auf die erlaubten IPv4-Adressen setzen, bei mehreren durch Kommas getrennt. Danach im Dashboard das Gerät anlegen. Ein optionaler `OPENAI_API_KEY` gehört ausschließlich in die lokale Dienstumgebung.
 
-Die Anmeldung, Radpositionen, Servo-Endpunkte, IR-Tasten und Geräteprofile liegen in lokalen `.smartcar*`-Dateien. Für eine Sicherung den Dienst anhalten und diese Dateien privat aufbewahren. Betriebssystemaktionen wie Neustart benötigen gesonderte lokale Berechtigungen.
+Die Anmeldung, Radpositionen, Servo-Endpunkte, IR-Tasten, Räume und Geräteprofile liegen in lokalen `.smartcar*`-Dateien und -Ordnern. Für eine Sicherung den Dienst anhalten und diese Dateien privat aufbewahren. Betriebssystemaktionen wie Neustart benötigen gesonderte lokale Berechtigungen.
+
+## 4. Autonome Funktionen vorbereiten
+
+1. Alle vier Räder zuordnen und den Geradeauslauf abgleichen.
+2. Für Ultraschall und Kamera horizontal jeweils Links, Mitte und Rechts speichern, für die Kamera vertikal Hoch, Mitte und Runter.
+3. Liniensensoren prüfen: Über dem Boden müssen alle drei 0 melden, angehoben 1.
+4. Den automatischen Stopp mit niedrigem Tempo vor einem festen Hindernis prüfen, danach erst das Erkunden starten.
+
+Für Gesichter und KI-Objekte werden die Modelle aus Abschnitt 2 gebraucht. Das TensorFlow-Modell läuft beim Erkunden in einem eigenen Prozess mit rund 1 GB Speicher und lädt auf dem Pi 4B bis zu 30 s. Ohne TensorFlow sucht das Fahrzeug nur nach Körper, Winken und Gesicht.
 
 ## Tests
 

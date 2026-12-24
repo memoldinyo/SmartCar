@@ -12,6 +12,7 @@ import ledtext
 import extras
 import upgrade
 import wave_gesture
+import drive_guard
 from flask import request
 
 app = Flask(__name__)
@@ -25,6 +26,8 @@ GPIO.setup(TRIGGER, GPIO.OUT, initial=GPIO.LOW)
 
 for pin in TRACKING:
     GPIO.setup(pin, GPIO.IN)
+
+drive_guard.tracking = lambda: [GPIO.input(pin) for pin in TRACKING]
 
 running = threading.Event()
 running.set()
@@ -137,6 +140,7 @@ def sample_sensors(echo):
         details = {}
         raw = distance(echo, details)
         reason = details.get('reason', '')
+        drive_guard.note(raw, reason)
         recent.append(raw is not None)
         missing = missing+1 if raw is None else 0
         good = good+1 if raw is not None else 0
@@ -161,7 +165,7 @@ def sample_sensors(echo):
             **extras.system_stats(),
             'tracking': [GPIO.input(p) for p in TRACKING]
         }
-        time.sleep(0.2)
+        time.sleep(drive_guard.pause())
         # Read late falling edges during the normal idle interval for diagnosis
         # only. Never publish a distance computed from a timed-out pulse.
         if len(first) < 30:

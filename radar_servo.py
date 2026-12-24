@@ -1,11 +1,14 @@
 """Calibration of the ultrasonic sensor and camera servos."""
 import json
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 from flask import jsonify, request
 
 PROFILE = Path(__file__).with_name('.smartcar-radar.json')
+PULSE = Path(__file__).with_name('servo_pulse.py')
 DEFAULT_LIMITS = (1000, 2000)
 RADAR_PULSE_RANGE = (250, 2750)
 CAMERA_PULSE_RANGE = (200, 4000)
@@ -38,15 +41,8 @@ def save_profile(path, data):
 
 
 def move(value, pin=5):
-    import lgpio
-    h = lgpio.gpiochip_open(0)
-    try:
-        lgpio.gpio_claim_output(h, pin, 0)
-        lgpio.tx_pulse(h, pin, value, 20000-value, 0, 40)
-        time.sleep(.82)
-        lgpio.gpio_write(h, pin, 0)
-    finally:
-        lgpio.gpiochip_close(h)
+    # A process of its own keeps the pulse timing free from the camera threads.
+    subprocess.run([sys.executable, str(PULSE), str(pin), str(value)], check=True, timeout=8)
 
 
 def move_axis(axis, value, pin, points):
@@ -56,8 +52,23 @@ def move_axis(axis, value, pin, points):
             and (previous is None or (previous - center) * (value - center) < 0)):
         move(center, pin)
         last_commands[axis] = center
+    # While it turns, and after a failed movement, the position is unknown.
+    last_commands.pop(axis, None)
     move(value, pin)
     last_commands[axis] = value
+
+
+def face_front():
+    """Turn the ultrasonic sensor to its saved centre unless it is there, return the centre."""
+    pin, profile, _ = AXES['radar']
+    with LOCK:
+        points = json.loads(profile.read_text()) if profile.exists() else {}
+        center = points.get('Mitte') if isinstance(points, dict) else None
+        if not valid(center, RADAR_PULSE_RANGE):
+            raise ValueError('Zuerst die Mitte des Ultraschallservos speichern.')
+        if last_commands.get('radar') != center:
+            move_axis('radar', center, pin, points)
+        return center
 
 
 def register(app):
@@ -69,7 +80,8 @@ def register(app):
         pin, profile, names = AXES[axis]
         pulse_range = RADAR_PULSE_RANGE if axis == 'radar' else CAMERA_PULSE_RANGE
         limits_profile = profile.with_name(f'{profile.stem}-limits.json')
-        if not LOCK.acquire(False):
+        # Reads wait for a running movement, a second movement is refused.
+        if not LOCK.acquire(timeout=3 if request.method == 'GET' else 0):
             return jsonify(ok=False,error='Servo beschäftigt.'),409
         try:
             limits = DEFAULT_LIMITS

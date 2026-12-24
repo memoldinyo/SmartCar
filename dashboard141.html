@@ -59,10 +59,30 @@
 .joystick .left{left:10%;top:50%;transform:translateY(-50%)}
 .joystick .right{right:10%;top:50%;transform:translateY(-50%)}
 .camera-preview [data-camera-detail]{display:none}
+#lookMap{display:block;width:100%;max-width:460px;margin:12px auto 4px}
+#lookMap .ring{fill:none;stroke:var(--edge)}
+#lookMap text{fill:var(--muted);font:11px system-ui,sans-serif}
+#lookMap .free{fill:var(--accent);fill-opacity:.75}
+#lookMap .near{fill:var(--warn);fill-opacity:.85}
+#lookMap .close{fill:var(--red);fill-opacity:.9}
+#lookMap .open{fill:var(--accent);fill-opacity:.2;stroke:var(--accent);stroke-dasharray:4 3}
+#lookMap .failed{fill:none;stroke:var(--red);stroke-dasharray:2 4}
+#lookMap .best{stroke:var(--text);stroke-width:2}
+#lookMap .person{fill:var(--bg);stroke:var(--text);stroke-width:2}
+#lookMap .person.waving{fill:var(--accent)}
+#lookMap[data-outdated]{opacity:.45}
+#roomList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:14px 0 0;padding:0;list-style:none}
+#roomList li{border:1px solid var(--edge);border-radius:12px;padding:12px}
+#roomList svg{display:block;width:100%;margin:8px 0}
+#roomList .floor{fill:var(--accent);fill-opacity:.22}
+#roomList .wall{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+#roomList .unknown{fill:none;stroke:var(--muted);stroke-dasharray:3 5}
+#roomList .scale{stroke:var(--muted);stroke-width:2}
+#roomList text{fill:var(--muted);font:13px system-ui,sans-serif}
 @media(max-width:850px){
  .camera-preview > .stack{display:contents}
  .camera-preview #liveCamera{order:-2}
- .camera-preview #drivePanel,.camera-preview #radarPanel{order:-1}
+ .camera-preview #drivePanel,.camera-preview #radarPanel,.camera-preview #lookPanel,.camera-preview #explorePanel,.camera-preview #roomPanel{order:-1}
 }
 </style></head>
 <body><main><header><div><div class="sub">ROBOTICS / CONTROL CENTER</div><h1>SmartCar V2 <small>1.8.0</small></h1><small id="host"></small><div class="note" id="driveLock">Motoren und Servos gesperrt</div></div>
@@ -146,12 +166,43 @@
 <section class="panel" id="irpanel" data-panel="devices"><h2>SmartCar-Fernbedienung · GPIO 15</h2><p id="irbackend" class="sub">Verbinde …</p><div class="metrics"><div class="metric"><small>Letzte Taste</small><b id="irlast">—</b><small id="irhex">—</small></div><div class="metric"><small>Empfangene Befehle</small><b id="ircount">0</b><small id="irrepeat">0 Wiederholungen</small></div></div><p id="irresult" role="status"></p><div class="bar"><button id="irenabled" onclick="irChange('enable',{enabled:!irEnabled})">IR-Aktionen aktivieren</button><a href="/v141/photo" id="irphoto" hidden>Letztes IR-Foto laden</a></div><p class="note">Physische Fernbedienungen benötigen kein Dashboard-Passwort. Aktionen erst bewusst aktivieren; Fahrbefehle der IR-Fernbedienung sind gesperrt.</p><details class="sectionline"><summary>Belegung der Fahrzeugfernbedienung</summary><div id="irmap"></div><div class="bar"><button onclick="if(confirm('Standardbelegung wiederherstellen? IR-Aktionen werden deaktiviert.'))irChange('reset',{})">Standard wiederherstellen</button></div></details><div class="sectionline"><button id="toTV">Zum TV-Lernmodus</button></div><details class="sectionline"><summary>Empfangsprotokoll (letzte 20)</summary><div id="irlog"></div></details><p class="note" id="irerror"></p></section><section class="panel" data-panel="system"><h2>System &amp; Netzwerk</h2><p id="netinfo" class="sub"></p><p class="note">Einzelradtests sind im Motorprüfstand verfügbar. Vorher Aufnahmen stoppen und offene Arbeiten in RDP oder VNC speichern.</p><div class="bar"><button data-power onclick="power('reboot')">Neustarten</button><button data-power class="danger" onclick="power('poweroff')">Herunterfahren</button></div><p id="powerInfo" role="status"></p><p class="note">Nach dem Herunterfahren erst die Versorgung trennen, wenn der Raspberry Pi vollständig abgeschaltet ist.</p></section>
 <section class="panel" id="drivePanel" data-panel="drive"><h2>Fahrsteuerung</h2>
 <label>Geschwindigkeit <input id="driveSpeed" type="range" min="1" max="100" value="25"><output id="drivePercent">25 %</output></label>
-<label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab. Manuelle Fahrt ohne automatische Hindernisbremsung.</p>
+<label>Impulsdauer (ms) <input id="driveDuration" type="number" min="10" max="5000" step="10" value="250"></label> <label><input id="driveHold" type="checkbox"> Fahren solange gedrückt</label><p> Die gespeicherten PWM-Verhältnisse gleichen die Räder ab.</p>
+<label><input id="driveGuard" type="checkbox" checked disabled aria-describedby="driveGuardHelp"> Automatischer Stopp bei Hindernis und Kante</label>
+<p id="driveGuardHelp" class="note">Vorwärts hält das Auto vor Hindernissen und an Kanten. Vor der ersten Fahrt dreht sich der Ultraschallsensor nach vorn. Rückwärts gibt es keinen Schutz, beim Drehen nur an Kanten. Aufgebockt ausschalten, sonst meldet der Liniensensor fehlenden Boden.</p>
+<p id="driveGuardOff" class="dangertext" hidden>Automatischer Stopp ist aus. Das Auto bremst nicht selbst.</p>
 <div id="driveKeysControls" hidden>
 <label><input id="driveKeyboard" type="checkbox" aria-describedby="driveKeysHelp"> Fahren per Tastatur</label>
 <p id="driveKeysHelp" class="note">Pfeiltasten zum Fahren · Esc zum Stoppen. Die Einstellung gilt für diesen Browser.</p>
 </div>
+<details class="sectionline" id="balanceBox"><summary>Geradeauslauf kalibrieren</summary>
+<p class="note">Auto gerade auf eine Linie stellen, Weg freihalten, Testfahrt starten. Zieht es nach links, Ausgleich erhöhen. Zieht es nach rechts, Ausgleich verringern. Den passenden Wert je Geschwindigkeit speichern. Dazwischen rechnet das Auto selbst.</p>
+<form id="balanceForm"><fieldset id="balanceFields" disabled>
+<label>Richtung <select id="balanceDirection"><option value="vor">Vorwärts</option><option value="zurück">Rückwärts</option></select></label>
+<label>Geschwindigkeit (%) <input id="balanceSpeed" type="number" min="1" max="100" step="1" value="28" required></label>
+<label>Fahrzeit (ms) <input id="balanceDuration" type="number" min="100" max="5000" step="10" value="2000" required></label>
+<label>Ausgleich (%) <input id="balanceValue" type="number" min="-30" max="30" step="0.5" value="0" required></label>
+<div class="bar"><button type="button" id="balanceTest">Testfahrt</button><button>Wert speichern</button></div></fieldset></form>
+<button type="button" id="balanceStop" class="danger">Stopp</button>
+<div id="balancePoints"></div><p id="balanceMsg" role="status"></p></details>
 <div id="drivePad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem"></div><p id="driveMsg" role="status"></p></section>
+<section class="panel" id="explorePanel" data-panel="drive"><h2>Erkunden</h2>
+<p class="note">Das Auto fährt selbst durch den Raum: umsehen, zur freiesten Richtung drehen, höchstens 80 cm fahren, wieder umsehen. Es fährt langsam und hält vor Hindernissen und Kanten. Bei jedem Umsehen sucht die Kamera nach Menschen an Gesicht, Körper und Winken. Findet sie jemanden, fährt das Auto bis auf rund 80 cm heran und zeigt ein Herz mit „Hallo!“.</p>
+<p class="note">Dünne Stuhlbeine, Kabel und niedrige Gegenstände erkennt es nicht sicher. Vorher wegräumen und Treppen absperren. Die Seite muss geöffnet bleiben, sonst hält das Auto an.</p>
+<div class="bar"><label>Dauer <select id="exploreMinutes"><option value="1">1 Minute</option><option value="3" selected>3 Minuten</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option></select></label>
+<button type="button" id="exploreStart" class="primary">Erkunden starten</button><button type="button" id="exploreStop" class="danger" hidden>Stopp</button></div>
+<p id="exploreStatus" role="status"></p></section>
+<section class="panel" id="lookPanel" data-panel="radar drive"><h2>Rundumblick</h2>
+<p class="note">Das Auto bleibt stehen. Ultraschall und Kamera schwenken von links nach rechts, das dauert rund eine halbe Minute.</p>
+<div class="bar"><button type="button" id="lookStart" class="primary">Umsehen</button><button type="button" id="lookStop" class="danger" hidden>Abbrechen</button></div>
+<svg id="lookMap" viewBox="0 0 440 250" role="img" aria-label="Halbkreis mit den gemessenen Abständen"></svg>
+<p id="lookResult" role="status"></p>
+<ul id="lookList" class="note"></ul></section>
+<section class="panel" id="roomPanel" data-panel="radar drive"><h2>Räume</h2>
+<p class="note">„Raum erfassen“ misst den Umriss und merkt sich Bildmerkmale, keine Bilder. Das Auto dreht sich dabei einmal um, das dauert rund eine Minute. Rundherum etwa 30 cm Platz lassen und Licht einschalten. Danach nennt der Rundumblick den erkannten Raum.</p>
+<form id="roomForm" class="bar"><input id="roomName" type="text" maxlength="30" placeholder="z. B. Schlafzimmer" aria-label="Name des Raums" list="roomNames" autocomplete="off" required><datalist id="roomNames"></datalist>
+<button id="roomStart" class="primary">Raum erfassen</button><button type="button" id="roomStop" class="danger" hidden>Abbrechen</button></form>
+<p id="roomStatus" role="status"></p>
+<ul id="roomList"></ul></section>
 <section class="panel" id="radarPanel" data-panel="radar"><h2>Ultraschallservo</h2><div class="servo-quick">
 <div class="servo-gauge" id="radarGauge" aria-hidden="true" data-unset></div>
 <div class="gauge-scale"><span>0° links</span><span>90°</span><span>180° rechts</span></div>
@@ -177,6 +228,21 @@
 <label>Position <select id="radarName"><option>Mitte</option><option>Links</option><option>Rechts</option></select></label>
 <div class="bar"><button id="radarSave">Position speichern</button><button id="radarRecall">Gespeicherte Position anfahren</button></div></fieldset>
 <p id="radarPoints"></p><p id="radarMsg" role="status"></p></section><section class="panel" data-panel="camera"><h2>Kameraservos</h2><div class="servo-quick">
+<div class="servo-gauge" id="panGauge" aria-hidden="true" data-unset></div>
+<div class="gauge-scale"><span>0° links</span><span>90°</span><span>180° rechts</span></div>
+<form id="panAngleForm">
+<label for="panAngleSlider">Schwenkwinkel links/rechts</label>
+<input id="panAngleSlider" type="range" min="0" max="180" step="1" value="90" disabled>
+<div class="bar"><label>Winkel (°) <input id="panAngle" type="number" min="0" max="180" step="1" value="90" required disabled></label><button id="panAngleGo" type="submit" disabled>Winkel anfahren</button></div>
+</form>
+<p id="panAngleStatus" class="note" role="status">Kalibrierpunkte werden geladen …</p>
+<p class="note">Zum Schutz des Kabels führt jeder Seitenwechsel über die Mitte.</p>
+<form id="tiltAngleForm">
+<label for="tiltAngleSlider">Neigung hoch/runter · 0° hoch, 90° Mitte, 180° runter</label>
+<input id="tiltAngleSlider" type="range" min="0" max="180" step="1" value="90" disabled>
+<div class="bar"><label>Winkel (°) <input id="tiltAngle" type="number" min="0" max="180" step="1" value="90" required disabled></label><button id="tiltAngleGo" type="submit" disabled>Winkel anfahren</button></div>
+</form>
+<p id="tiltAngleStatus" class="note" role="status">Kalibrierpunkte werden geladen …</p>
 <button type="button" class="joystick" id="cameraJoystick" aria-label="Kamera-Joystick, mit Pfeiltasten steuerbar" aria-describedby="joystickHelp">
 <span class="arrow up" aria-hidden="true">▲</span><span class="arrow down" aria-hidden="true">▼</span>
 <span class="arrow left" aria-hidden="true">◀</span><span class="arrow right" aria-hidden="true">▶</span><span class="knob" aria-hidden="true"></span>
@@ -310,7 +376,7 @@ function renderClock(clock){
 }
 let pollTimer=null,polling=false,pollController=null;
 function schedulePoll(delay){clearTimeout(pollTimer);if(!document.hidden)pollTimer=setTimeout(poll,delay)}
-async function poll(){if(polling||document.hidden)return;polling=true;pollController=new AbortController();let controller=pollController,deadline=setTimeout(()=>controller.abort(),5000);try{let x=await api('/v142/status',undefined,controller.signal);if(!document.hidden){syncChat(!!x.chat_ready);renderClock(x.clock);renderSensors(x.sensors,x.system,x.performance);renderIR(x.ir);tickTV(x.remote);renderBattery(x.battery);renderEnvironment(x.environment);renderPerformance(x.performance);
+async function poll(){if(polling||document.hidden)return;polling=true;pollController=new AbortController();let controller=pollController,deadline=setTimeout(()=>controller.abort(),5000);try{let x=await api('/v142/status',undefined,controller.signal);if(!document.hidden){syncChat(!!x.chat_ready);renderClock(x.clock);renderSensors(x.sensors,x.system,x.performance);renderIR(x.ir);tickTV(x.remote);renderBattery(x.battery);renderEnvironment(x.environment);renderPerformance(x.performance);showGuard(x.guard);
 el('pauseButton').disabled=x.system.record.active||perfBusy;
 el('perfform').querySelectorAll('button').forEach(b=>b.disabled=x.system.record.active||perfBusy)}}catch(e){if(!document.hidden){el('connection').textContent='Verbindung unterbrochen';el('connection').className='dangertext';el('irbackend').textContent='IR-Status nicht verfügbar';
 renderClock(null);
@@ -493,6 +559,34 @@ for(const [key,label] of [['Hoch','↑'],['Links','←'],['OK','OK'],['Rechts','
 }
 el('pinOpen').onclick=el('pinCheck').onclick=()=>pinRequest();
 el('pinClose').onclick=()=>el('pinBox').hidden=true;
+let balancePoints={vor:{},'zurück':{}};
+function showBalance(){
+ const list=el('balancePoints');list.replaceChildren();
+ for(const [direction,label] of [['vor','Vorwärts'],['zurück','Rückwärts']])for(const [speed,value] of Object.entries(balancePoints[direction])){
+   const row=document.createElement('div'),load=document.createElement('button'),remove=document.createElement('button');
+   row.className='bar';load.type=remove.type='button';
+   load.textContent=`${label} · ${speed} % Tempo · Ausgleich ${String(value).replace('.',',')} %`;
+   load.onclick=()=>{el('balanceDirection').value=direction;el('balanceSpeed').value=speed;el('balanceValue').value=value};
+   remove.textContent='Löschen';remove.setAttribute('aria-label',load.textContent+' löschen');
+   remove.onclick=()=>balanceRequest(()=>saveBalance(direction,Number(speed),null),'Punkt gelöscht.');
+   row.append(load,remove);list.append(row);
+ }
+ if(!list.children.length)list.textContent='Noch kein Wert gespeichert.';
+}
+async function saveBalance(direction,speed,value){balancePoints=(await api('/drive/balance',{direction,speed,value})).points;showBalance()}
+async function balanceRequest(work,done){
+ el('balanceFields').disabled=true;el('balanceMsg').textContent='';
+ try{await work();el('balanceMsg').textContent=done}catch(e){el('balanceMsg').textContent=e.message}finally{el('balanceFields').disabled=false}
+}
+const balanceInput=()=>[el('balanceDirection').value,Number(el('balanceSpeed').value),Number(el('balanceValue').value)];
+el('balanceForm').onsubmit=e=>{e.preventDefault();balanceRequest(()=>saveBalance(...balanceInput()),'Wert gespeichert.')};
+el('balanceTest').onclick=()=>{
+ if(!el('balanceForm').reportValidity())return;
+ const [direction,speed,balance]=balanceInput();
+ balanceRequest(()=>api('/drive',{direction,speed,balance,duration:Number(el('balanceDuration').value)}),'Fahrt beendet. Abweichung ansehen und Ausgleich anpassen.');
+};
+el('balanceStop').onclick=()=>api('/drive',{direction:'stopp'}).catch(e=>el('balanceMsg').textContent=e.message);
+balanceRequest(async()=>{balancePoints=(await api('/drive/balance')).points;showBalance()},'');
 let motorProfiles, motorBusy=false;
 function motorControls(){
  const locked=motorBusy||!motorProfiles;
@@ -643,47 +737,80 @@ function setView(view){
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>setView(button.dataset.view));
 
-const radarAngle=el('radarAngle'), radarSlider=el('radarAngleSlider'), radarGauge=el('radarGauge');
-let radarTravel=null;
-function showRadarAngle(angle){
- radarAngle.value=radarSlider.value=angle;
- radarGauge.style.setProperty('--rotation',`${angle-90}deg`);
- radarGauge.removeAttribute('data-unset');
-}
-function renderRadarGauge(points,last){
- radarTravel=servoTravel(points,'Links','Rechts');
- [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=!radarTravel);
- if(!radarTravel){
-  radarGauge.setAttribute('data-unset','');
-  el('radarAngleStatus').textContent='Speichere Links, Mitte und Rechts, um den Winkelregler zu verwenden.';
- }else if(!Number.isInteger(last) || last<Math.min(...radarTravel) || last>Math.max(...radarTravel)){
-  radarGauge.setAttribute('data-unset','');
-  el('radarAngleStatus').textContent='Winkel wählen. Die Anzeige folgt dem gesendeten Puls.';
- }else{
-  const angle=Math.round(angleAt(last,radarTravel));
-  showRadarAngle(angle);
-  el('radarAngleStatus').textContent=`Zuletzt angefahren: ca. ${angle}° · ${last} µs`;
+// Angle control for one axis: 0° and 180° are the saved end positions, 90° is the
+// saved center. Both halves are interpolated separately and never exceed the ends.
+function bindAngle(prefix,start,end,move){
+ const number=el(prefix+'Angle'), slider=el(prefix+'AngleSlider'), go=el(prefix+'AngleGo');
+ const gauge=el(prefix+'Gauge'), status=el(prefix+'AngleStatus');
+ let travel=null, busy=false, points={}, last=null;
+ function enable(){[number,slider,go].forEach(field=>field.disabled=busy||!travel)}
+ function show(angle){
+  number.value=slider.value=angle;
+  gauge?.style.setProperty('--rotation',`${angle-90}deg`);
+  gauge?.removeAttribute('data-unset');
  }
-}
-const radarServo=bindServo('radar',null,renderRadarGauge);
-const cameraServo=bindServo('camera',el('servoAxis'));
-async function commandRadarAngle(){
- const angle=radarAngle.valueAsNumber;
- if(!radarTravel || !Number.isInteger(angle) || angle<0 || angle>180 || el('radarControls').disabled)return;
- [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=true);
- try{
-  const response=await radarServo.moveTo(pulseAt(angle,radarTravel));
-  if(!response)el('radarAngleStatus').textContent=el('radarMsg').textContent;
- }finally{
-  [radarAngle,radarSlider,el('radarAngleGo')].forEach(field=>field.disabled=!radarTravel);
+ function render(newPoints=points,newLast=last){
+  points=newPoints;last=newLast;
+  travel=servoTravel(points,start,end);
+  enable();
+  if(!travel){
+   gauge?.setAttribute('data-unset','');
+   status.textContent=`Speichere ${start}, Mitte und ${end}, um den Winkelregler zu verwenden.`;
+  }else if(!Number.isInteger(last) || last<Math.min(...travel) || last>Math.max(...travel)){
+   gauge?.setAttribute('data-unset','');
+   status.textContent='Winkel wählen. Die Anzeige folgt dem gesendeten Puls.';
+  }else{
+   const angle=Math.round(angleAt(last,travel));
+   show(angle);
+   status.textContent=`Zuletzt angefahren: ca. ${angle}° · ${last} µs`;
+  }
  }
+ function setBusy(value){busy=value;enable()}
+ async function command(){
+  const angle=number.valueAsNumber;
+  if(busy || !travel || !Number.isInteger(angle) || angle<0 || angle>180)return;
+  setBusy(true);
+  let problem;
+  try{problem=await move(pulseAt(angle,travel))}
+  finally{setBusy(false)}
+  if(problem){render();status.textContent=problem}
+ }
+ slider.oninput=()=>show(slider.valueAsNumber);
+ slider.onchange=command;
+ el(prefix+'AngleForm').onsubmit=e=>{e.preventDefault();command()};
+ return {render,setBusy,fail:message=>status.textContent=message};
 }
-radarSlider.oninput=()=>showRadarAngle(radarSlider.valueAsNumber);
-radarSlider.onchange=commandRadarAngle;
-el('radarAngleForm').onsubmit=e=>{e.preventDefault();commandRadarAngle()};
+const radarAngle=bindAngle('radar','Links','Rechts',async pulse=>{
+ if(el('radarControls').disabled)return 'Servo beschäftigt.';
+ return await radarServo.moveTo(pulse) ? '' : el('radarMsg').textContent;
+});
+const radarServo=bindServo('radar',null,radarAngle.render);
+const cameraAngles={
+ pan:bindAngle('pan','Links','Rechts',pulse=>moveCameraTo('pan',pulse)),
+ tilt:bindAngle('tilt','Hoch','Runter',pulse=>moveCameraTo('tilt',pulse))
+};
+const cameraServo=bindServo('camera',el('servoAxis'),(points,last)=>cameraAngles[el('servoAxis').value].render(points,last));
+async function cameraRequest(name,data){
+ const state=await api('/camera-servo/'+name,data);
+ cameraAngles[name].render(state.points,state.last);
+ return state;
+}
+cameraRequest('tilt').catch(e=>cameraAngles.tilt.fail(e.message));
 
 const joystick=el('cameraJoystick'), sensitivity=el('cameraSensitivity');
-let pointer=null, joystickBusy=false;
+let pointer=null, cameraBusy=false;
+function setCameraBusy(value){
+ cameraBusy=joystick.disabled=value;
+ if(value)el('cameraControls').disabled=el('servoAxis').disabled=true;
+ for(const control of Object.values(cameraAngles))control.setBusy(value);
+}
+async function moveCameraTo(name,pulse){
+ if(cameraBusy || el('cameraControls').disabled)return 'Kameraservo beschäftigt.';
+ setCameraBusy(true);
+ try{await cameraRequest(name,{op:'move',value:pulse});return ''}
+ catch(e){return e.message}
+ finally{await cameraServo.refresh();setCameraBusy(false)}
+}
 try{
  const stored=Number(localStorage.getItem('smartcar.cameraSensitivity'));
  if(Number.isInteger(stored)&&stored>=1&&stored<=30)sensitivity.value=stored;
@@ -705,18 +832,16 @@ function drawJoystick(x,y){
  joystick.style.setProperty('--joy-y',`${y*36}px`);
 }
 async function nudgeCamera(x,y){
- const controls=el('cameraControls'), axis=el('servoAxis'), status=el('joystickStatus');
- if(joystickBusy || controls.disabled)return;
+ const status=el('joystickStatus');
+ if(cameraBusy || el('cameraControls').disabled)return;
  const axes=[['pan','Links','Rechts',x],['tilt','Hoch','Runter',y]].filter(([, , , amount])=>Math.abs(amount)>=.15);
  if(!axes.length)return;
- joystickBusy=true;
- controls.disabled=axis.disabled=joystick.disabled=true;
+ setCameraBusy(true);
  status.textContent='Kamera wird ausgerichtet …';
  try{
   const moves=[], notes=[];
   for(const [name,start,end,amount] of axes){
-   const path='/camera-servo/'+name;
-   const state=await api(path);
+   const state=await cameraRequest(name);
    const center=state.points.Mitte, first=state.points[start]??center, last=state.points[end]??center;
    const label=name==='pan'?'Links/rechts':'Hoch/runter';
    if(!Number.isInteger(center)||first===last||(first-center)*(last-center)>0){
@@ -732,19 +857,18 @@ async function nudgeCamera(x,y){
     notes.push(label+': Ende des kalibrierten Bereichs.');
     continue;
    }
-   moves.push([path,pulseAt(target,travel)]);
+   moves.push([name,pulseAt(target,travel)]);
   }
-  for(const [path,value] of moves)await api(path,{op:'move',value});
+  for(const [name,value] of moves)await cameraRequest(name,{op:'move',value});
   status.textContent=[moves.length?'Kameraposition angefahren.':'',...notes].filter(Boolean).join(' ');
  }catch(e){status.textContent=e.message}
  finally{
   await cameraServo.refresh();
-  joystickBusy=false;
-  joystick.disabled=false;
+  setCameraBusy(false);
  }
 }
 joystick.onpointerdown=e=>{
- if(!e.isPrimary || e.button!==0 || joystickBusy)return;
+ if(!e.isPrimary || e.button!==0 || cameraBusy)return;
  pointer=e.pointerId;
  joystick.setPointerCapture(pointer);
  drawJoystick(...joystickVector(e));
@@ -765,6 +889,163 @@ joystick.onkeydown=e=>{
 };
 
 el('driveSpeed').oninput=e=>el('drivePercent').textContent=e.target.value+' %';
+const lookSvg=(tag,values,text)=>{
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(values))node.setAttribute(key,value);
+ if(text!==undefined)node.textContent=text;
+ return node;
+};
+const LOOK_RANGE=400,LOOK_RADIUS=200;
+function lookPoint(angle,cm){
+ const r=Math.min(cm,LOOK_RANGE)/LOOK_RANGE*LOOK_RADIUS,a=angle*Math.PI/180;
+ return [(220-r*Math.cos(a)).toFixed(1),(225-r*Math.sin(a)).toFixed(1)];
+}
+function lookWedge(from,to,cm){
+ const r=Math.min(cm,LOOK_RANGE)/LOOK_RANGE*LOOK_RADIUS;
+ return `M220 225L${lookPoint(from,cm).join(' ')}A${r} ${r} 0 0 1 ${lookPoint(to,cm).join(' ')}Z`;
+}
+const lookSide=angle=>angle<=15?'links':angle<75?'links vorn':angle<=105?'vorn':angle<165?'rechts vorn':'rechts';
+const metres=cm=>(cm/100).toFixed(1).replace('.',',')+' m';
+function showLook(look){
+ const map=el('lookMap'),list=el('lookList'),parts=[],half=11.25;
+ map.replaceChildren();list.replaceChildren();
+ map.toggleAttribute('data-outdated',look.outdated);
+ for(const p of look.points){
+  const from=Math.max(0,p.angle-half),to=Math.min(180,p.angle+half);
+  const kind=p.state==='fehler'?'failed':p.state!=='ok'?'open':p.cm<30?'close':p.cm<100?'near':'free';
+  map.append(lookSvg('path',{d:lookWedge(from,to,p.cm??LOOK_RANGE),class:kind+(look.best?.angle===p.angle?' best':'')}));
+  const item=document.createElement('li');
+  item.textContent=`${Math.round(p.angle)}° ${lookSide(p.angle)}: `+(p.state==='ok'?metres(p.cm):p.state==='fehler'?'keine Messung':'kein Echo');
+  list.append(item);
+ }
+ for(const m of [1,2,3,4]){
+  const r=m*LOOK_RADIUS/4;
+  map.append(lookSvg('path',{d:`M${220-r} 225A${r} ${r} 0 0 1 ${220+r} 225`,class:'ring'}),lookSvg('text',{x:220+r,y:240,'text-anchor':'middle'},m+' m'));
+ }
+ for(const p of look.people){
+  const [x,y]=lookPoint(p.angle,360);
+  const dot=lookSvg('circle',{cx:x,cy:y,r:9,class:'person'+(p.waving?' waving':'')});
+  dot.append(lookSvg('title',{},p.waving?'Winkende Person':'Person'));map.append(dot);
+ }
+ if(look.running)parts.push(`Blick ${look.step} von ${look.total} …`);
+ if(look.error)parts.push(look.error);
+ if(look.room)parts.push(look.room.name?(look.room.sure?`Raum: ${look.room.name}.`:`Raum: vielleicht ${look.room.name}.`):'Raum nicht erkannt.');
+ if(look.best)parts.push(`Am meisten Platz ist ${lookSide(look.best.angle)} (${Math.round(look.best.angle)}°): `+(look.best.cm>=LOOK_RANGE?'kein Echo bis 4 m, weiche oder schräge Flächen sind möglich.':'rund '+metres(look.best.cm)+'.'));
+ if(look.several)parts.push('Mehrere Personen winken.');
+ for(const p of look.people)parts.push(`${p.waving?'Winkende Person':'Person'} ${lookSide(p.angle)} (${p.angle}°).`);
+ if(look.best&&!look.people.length&&!look.camera)parts.push('Keine Person erkannt.');
+ if(look.camera)parts.push(look.camera);
+ if(look.outdated)parts.push('Das Auto ist seitdem gefahren, das Bild ist veraltet.');
+ el('lookResult').textContent=parts.join(' ');
+ el('lookStart').disabled=look.running;el('lookStop').hidden=!look.running;
+}
+let lookTimer=null;
+async function lookRequest(data){
+ clearTimeout(lookTimer);
+ try{
+  const look=await api('/look-around',data);showLook(look);
+  if(look.running)lookTimer=setTimeout(lookRequest,500);
+ }catch(e){
+  el('lookResult').textContent=e.message;
+  if(!el('lookStop').hidden)lookTimer=setTimeout(lookRequest,2000);
+ }
+}
+el('lookStart').onclick=()=>lookRequest({op:'start'});
+el('lookStop').onclick=()=>lookRequest({op:'stop'});
+lookRequest();
+let roomTimer=null,roomSignature='';
+function roomMap(points){
+ const known=points.filter(p=>p.cm!==null),size=Math.max(100,...known.map(p=>p.cm))*1.12;
+ const map=lookSvg('svg',{viewBox:`${-size} ${-size} ${2*size} ${2*size}`,role:'img','aria-label':'Grober Umriss des Raums'});
+ const at=(angle,cm)=>[(cm*Math.sin(angle*Math.PI/180)).toFixed(0),(-cm*Math.cos(angle*Math.PI/180)).toFixed(0)].join(' ');
+ const width=size/110;
+ points.forEach((p,i)=>{
+  if(p.cm===null){map.append(lookSvg('path',{d:`M0 0L${at(p.angle,size)}`,class:'unknown','stroke-width':width}));return}
+  const q=points[(i+1)%points.length],gap=(q.angle-p.angle+360)%360;
+  // Join neighbours only: a larger gap was not measured.
+  if(q.cm===null||!gap||gap>35)return;
+  map.prepend(lookSvg('path',{d:`M0 0L${at(p.angle,p.cm)}L${at(q.angle,q.cm)}Z`,class:'floor'}));
+  map.append(lookSvg('path',{d:`M${at(p.angle,p.cm)}L${at(q.angle,q.cm)}`,class:'wall','stroke-width':width*2.4}));
+ });
+ for(const p of known)map.append(lookSvg('circle',{cx:at(p.angle,p.cm).split(' ')[0],cy:at(p.angle,p.cm).split(' ')[1],r:width*2.4,fill:'var(--accent)'}));
+ const left=-size*.95,low=size*.95;
+ map.append(lookSvg('path',{d:`M${left} ${low}h100`,class:'scale','stroke-width':width*1.5}),
+  lookSvg('text',{x:left,y:low-size*.04,style:`font-size:${size*.1}px`},'1 m'));
+ return map;
+}
+function showRooms(x){
+ const parts=[];
+ if(x.running)parts.push(`${x.action} · Blick ${x.step} von ${x.total} …`);
+ if(x.error)parts.push(x.error);
+ if(x.done)parts.push(x.done);
+ el('roomStatus').textContent=parts.join(' ');
+ el('roomStart').disabled=el('roomName').disabled=x.running;el('roomStop').hidden=!x.running;
+ const signature=JSON.stringify(x.rooms);
+ if(signature===roomSignature)return;
+ roomSignature=signature;
+ el('roomNames').replaceChildren(...x.rooms.map(room=>{const o=document.createElement('option');o.value=room.name;return o}));
+ el('roomList').replaceChildren(...x.rooms.map(room=>{
+  const item=document.createElement('li'),name=document.createElement('b'),note=document.createElement('p'),remove=document.createElement('button');
+  name.textContent=room.name;note.className='note';
+  note.textContent=`${room.captures===1?'1 Mal':room.captures+' Mal'} erfasst, zuletzt ${room.when}`;
+  remove.type='button';remove.textContent='Löschen';remove.setAttribute('aria-label',room.name+' löschen');
+  remove.onclick=()=>{if(confirm(`Raum „${room.name}“ endgültig löschen?`))roomRequest({op:'delete',id:room.id})};
+  item.append(name,roomMap(room.points),note,remove);return item;
+ }));
+}
+async function roomRequest(data){
+ clearTimeout(roomTimer);
+ try{
+  const x=await api('/rooms',data);showRooms(x);
+  if(x.running)roomTimer=setTimeout(roomRequest,900);
+ }catch(e){
+  el('roomStatus').textContent=e.message;
+  if(!el('roomStop').hidden)roomTimer=setTimeout(roomRequest,2000);
+ }
+}
+el('roomForm').onsubmit=e=>{e.preventDefault();roomRequest({op:'capture',name:el('roomName').value})};
+el('roomStop').onclick=()=>roomRequest({op:'stop'});
+roomRequest();
+let exploreTimer=null;
+function showExplore(x){
+ const parts=[];
+ if(x.running){
+  parts.push(`${x.action} · noch ${Math.floor(x.remaining/60)}:${String(x.remaining%60).padStart(2,'0')} min.`);
+  showLook({...x.look,running:false});el('lookStart').disabled=true;
+ }else{
+  if(x.result)parts.push(x.result);
+  if(!el('exploreStop').hidden)showLook(x.look);
+ }
+ if(x.legs)parts.push(`${x.legs} ${x.legs===1?'Etappe':'Etappen'}, rund ${metres(x.cm)} gefahren.`);
+ if(x.greeted)parts.push(`${x.greeted} Mal Hallo gesagt.`);
+ el('exploreStatus').textContent=parts.join(' ');
+ el('exploreStart').disabled=el('exploreMinutes').disabled=x.running;el('exploreStop').hidden=!x.running;
+}
+async function exploreRequest(data){
+ clearTimeout(exploreTimer);
+ try{
+  const x=await api('/explore',data);showExplore(x);
+  if(x.running)exploreTimer=setTimeout(exploreRequest,700);
+ }catch(e){
+  el('exploreStatus').textContent=e.message;
+  if(!el('exploreStop').hidden)exploreTimer=setTimeout(exploreRequest,1000);
+ }
+}
+el('exploreStart').onclick=()=>exploreRequest({op:'start',minutes:Number(el('exploreMinutes').value)});
+el('exploreStop').onclick=()=>exploreRequest({op:'stop'});
+exploreRequest();
+let guardBusy=false;
+function showGuard(on){
+ if(guardBusy)return;
+ el('driveGuard').disabled=false;el('driveGuard').checked=on;el('driveGuardOff').hidden=on;
+}
+el('driveGuard').onchange=async e=>{
+ const wanted=e.target.checked;let on=!wanted;
+ guardBusy=true;e.target.disabled=true;
+ try{on=(await api('/drive/guard',{enabled:wanted})).enabled;el('driveMsg').textContent=''}
+ catch(error){el('driveMsg').textContent=error.message}
+ finally{guardBusy=false;showGuard(on)}
+};
 let driveBusy=false, held=null, pendingHold=Promise.resolve();
 async function endHold(owner){
  const h=held;

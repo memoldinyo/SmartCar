@@ -1,5 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import threading
 import unittest
 from unittest.mock import patch, call
 from flask import Flask
@@ -42,3 +43,20 @@ class CameraPanRouteTest(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.post(op='limits', min=200, max=3000)
         self.move.assert_not_called()
+
+    def test_every_angle_crosses_the_center_when_changing_sides(self):
+        self.post(op='recall', name='Mitte')
+        self.move.reset_mock()
+        for value in (1561, 2888, 2561, 2539, 1550):
+            self.post(op='move', value=value)
+        self.assertEqual([c.args[0] for c in self.move.call_args_list],
+                         [1561, 2550, 2888, 2561, 2550, 2539, 1550])
+
+    def test_reading_waits_for_a_movement_and_moving_does_not(self):
+        servo.LOCK.acquire()
+        timer = threading.Timer(.2, servo.LOCK.release)
+        self.addCleanup(timer.join)
+        response = self.client.post('/camera-servo/pan', json=dict(op='move', value=2550))
+        self.assertEqual(response.status_code, 409)
+        timer.start()
+        self.assertEqual(self.client.get('/camera-servo/pan').status_code, 200)

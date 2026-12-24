@@ -22,10 +22,11 @@ LABELS = MODEL / 'data/mscoco_label_map.pbtxt'
 
 oled = None
 oled_lock = threading.Lock()
+oled_image = None     # What the display shows without the greeting.
+oled_overlay = False  # The greeting covers it for a moment.
 
 def write_oled(text, font_size=14):
-    import os
-    import fcntl
+    global oled_image
     from PIL import Image, ImageDraw, ImageFont
 
     lines = text.splitlines()
@@ -46,6 +47,33 @@ def write_oled(text, font_size=14):
 
         draw.text((0, i * 16), line, font=font, fill=1)
 
+    with oled_lock:
+        oled_image = image
+        if not oled_overlay:
+            send_oled(image)
+
+
+def show_overlay(image):
+    global oled_overlay
+    with oled_lock:
+        oled_overlay = True
+        send_oled(image)
+
+
+def end_overlay():
+    """Back to what was shown before or has been written meanwhile."""
+    global oled_overlay
+    from PIL import Image
+    with oled_lock:
+        oled_overlay = False
+        send_oled(oled_image or Image.new('1', (128, 64)))
+
+
+def send_oled(image):
+    """Only while holding oled_lock."""
+    import os
+    import fcntl
+
     pixels = image.load()
     buffer = bytearray(1024)
 
@@ -58,47 +86,46 @@ def write_oled(text, font_size=14):
 
             buffer[page * 128 + x] = value
 
-    with oled_lock:
-        fd = os.open('/dev/i2c-1', os.O_RDWR)
+    fd = os.open('/dev/i2c-1', os.O_RDWR)
 
-        try:
-            fcntl.ioctl(fd, 0x0703, 0x3C)
+    try:
+        fcntl.ioctl(fd, 0x0703, 0x3C)
 
-            def command(*values):
-                os.write(fd, bytes([0x00] + list(values)))
+        def command(*values):
+            os.write(fd, bytes([0x00] + list(values)))
 
-            command(
-                0xAE,
-                0xD5, 0x80,
-                0xA8, 0x3F,
-                0xD3, 0x00,
-                0x40,
-                0x8D, 0x14,
-                0x20, 0x00,
-                0xA1,
-                0xC8,
-                0xDA, 0x12,
-                0x81, 0xCF,
-                0xD9, 0xF1,
-                0xDB, 0x40,
-                0xA4,
-                0xA6,
-                0x2E
+        command(
+            0xAE,
+            0xD5, 0x80,
+            0xA8, 0x3F,
+            0xD3, 0x00,
+            0x40,
+            0x8D, 0x14,
+            0x20, 0x00,
+            0xA1,
+            0xC8,
+            0xDA, 0x12,
+            0x81, 0xCF,
+            0xD9, 0xF1,
+            0xDB, 0x40,
+            0xA4,
+            0xA6,
+            0x2E
+        )
+
+        command(0x21, 0, 127)
+        command(0x22, 0, 7)
+
+        for i in range(0, 1024, 16):
+            os.write(
+                fd,
+                bytes([0x40]) + buffer[i:i+16]
             )
 
-            command(0x21, 0, 127)
-            command(0x22, 0, 7)
+        command(0xAF)
 
-            for i in range(0, 1024, 16):
-                os.write(
-                    fd,
-                    bytes([0x40]) + buffer[i:i+16]
-                )
-
-            command(0xAF)
-
-        finally:
-            os.close(fd)
+    finally:
+        os.close(fd)
 
 
 # =========================

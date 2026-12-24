@@ -1,4 +1,5 @@
 import RPi.GPIO as GPIO
+import threading
 import time
 
 SCLK = 8
@@ -61,7 +62,31 @@ def end():
     GPIO.output(DIO,1)
     nop()
     
+lock = threading.Lock()
+current = (0,) * 16   # What the matrix shows without an icon over it.
+overlay = False
+
 def matrix_display(matrix_value):
+    global current
+    with lock:
+        current = tuple(matrix_value)
+        if not overlay:
+            send(current)
+
+def show_overlay(matrix_value):
+    global overlay
+    with lock:
+        overlay = True
+        send(matrix_value)
+
+def end_overlay():
+    """Back to what was shown before or has been set meanwhile."""
+    global overlay
+    with lock:
+        overlay = False
+        send(current)
+
+def send(matrix_value):
     start()
     send_date(0xc0)
     

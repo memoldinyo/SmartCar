@@ -6,12 +6,21 @@ from datetime import datetime
 from pathlib import Path
 from flask import request, jsonify, send_file
 import dashboard14 as d
+import drive_guard
 from ir141 import Receiver
 app=d.app
 from motor_bench import register as register_motor_bench
 register_motor_bench(app)
 from radar_servo import register as register_radar_servo
 register_radar_servo(app)
+from look_around import register as register_look_around
+register_look_around(app, d.base.camera, d.recording)
+from explore import register as register_explore
+register_explore(app, d.base.camera, d.recording)
+import greeting
+greeting.register()
+from rooms import register as register_rooms
+register_rooms(app, d.base.camera, d.recording)
 HERE=Path(__file__).resolve().parent
 PHOTO=d.media/'ir-photo.jpg'
 
@@ -171,7 +180,7 @@ def combined_status():
     # Always read the worker caches. An HTTP request never touches the sensors.
     return jsonify(clock=pi_clock(), remote=devices.progress(), chat_ready=bool(smartchat.key()),
                    sensors=dict(d.base.sensor_data, vision_info=d.base.vision_status()),
-                   system=d.system_snapshot(), ir=ir_snapshot(),
+                   system=d.system_snapshot(), ir=ir_snapshot(), guard=drive_guard.enabled,
                    battery=battery_monitor.snapshot(), environment=env.snapshot(), performance=d.base.camera.status())
 
 
