@@ -4,14 +4,18 @@
 
 Mit SmartCar steuerst du den Roboter vom Handy oder PC, prüfst die vier Motoren einzeln und richtest Kamera und Ultraschallsensor unabhängig voneinander aus. Der Raspberry Pi liefert Livebild und Messwerte. Das Dashboard läuft auf dem Fahrzeug und funktioniert für die lokale Bedienung ohne Cloud-Konto.
 
+**Autor:** [memoldinyo](https://github.com/memoldinyo)
+
 [Installation](docs/SETUP.md) · [Pinbelegung](#gpio-belegung) · [Bedienung](#fahren-und-kalibrieren) · [Autonome Funktionen](#autonome-funktionen) · [Entwicklung](#mitarbeiten)
 
 <table><tr><td width="43%"><img src="docs/ks0223.jpg" alt="KS0223 auf dem Prüfplatz mit Raspberry Pi, Kamera und vier Rädern"></td><td><img src="docs/drive.png" alt="Fahrsteuerung mit acht Richtungen, Stopp, Geschwindigkeit und Impulsdauer"></td></tr>
 <tr><td>Versuchsfahrzeug mit zusätzlicher Sensorik</td><td>Fahrpult bei 25 % PWM und 250 ms Impulsdauer</td></tr></table>
 
-Die Fotos zeigen den Projektaufbau in verschiedenen Ausbaustufen. Die Screenshots stammen aus dem Dashboard im Browsertest mit Beispieldaten. Die Erweiterungen hängen von der installierten Hardware ab.
+Die Fotos zeigen den Projektaufbau in verschiedenen Ausbaustufen. Die Screenshots zeigen das aktuelle Dashboard mit erfundenen Beispieldaten. Die Erweiterungen hängen von der installierten Hardware ab.
 
 ### Dashboard 1.8.0
+
+![Übersicht des Dashboards mit Beispieldaten](docs/dashboard.png)
 
 Die Übersicht zeigt alle Bereiche. Die Reiter Kamera, Ultraschall, Temperatur, Fahren, Geräte und System zeigen die zugehörigen Bedienfelder. Der Browser ruft dasselbe Livebild in der Übersicht und in den Reitern Kamera, Fahren und Ultraschall ab.
 
@@ -34,6 +38,14 @@ Im Reiter **Fahren** ist **Fahren per Tastatur** anfangs ausgeschaltet. Nach dem
 
 **Der automatische Stopp ersetzt keine Aufsicht.** Er ist nach jedem Dienststart eingeschaltet und lässt sich im Fahrbereich ausschalten. Zuerst aufgebockt prüfen, auch das Anhalten. Für Fahrversuche eine freie Fläche wählen und die Stromabschaltung erreichbar halten.
 
+| Motorprüfstand | Ultraschallservo |
+| --- | --- |
+| ![Einzelradtest und Richtungsumkehr](docs/wheel.png) | ![Schwenkpositionen des Entfernungssensors](docs/radar.png) |
+| Pro Rad Richtung, PWM und Testdauer prüfen. | Grenzen sowie Links, Mitte und Rechts unabhängig von der Kamera speichern. |
+| **Kameraservos** | **Umgebung** |
+| ![Vertikale Kamerakalibrierung](docs/camera.png) | ![Messwerte des BME280](docs/environment.png) |
+| Eine Achse für links/rechts, eine für hoch/runter. | Temperatur, Feuchte, Luftdruck und berechneter Taupunkt. |
+
 ## Autonome Funktionen
 
 Alle Funktionen starten nur nach einem Klick im Dashboard. Stopp und jeder manuelle Fahrbefehl haben Vorrang.
@@ -45,15 +57,12 @@ Alle Funktionen starten nur nach einem Klick im Dashboard. Stopp und jeder manue
 - **Anzeige** · Während der Suche zeigen OLED und LED-Matrix eine Brille, bei einem erkannten Menschen ein Herz mit Lächeln. Auf dem OLED steht zusätzlich „Hallo!“.
 - **Räume** · „Raum erfassen“ misst einen groben Umriss und speichert Bildmerkmale, keine Bilder. Der Rundumblick nennt danach den erkannten Raum. Die Karte zeigt keine Position des Fahrzeugs.
 
-**Stand der Erprobung:** Hindernisstopp, Erkunden und Raumerfassung liefen auf dem Versuchsfahrzeug in einem Raum. Kantenstopp während der Fahrt, Hinfahren zu echten Menschen und das Unterscheiden mehrerer echter Räume sind bisher nur simuliert geprüft. Treppen absperren, dünne Stuhlbeine, Kabel und Teppichkanten wegräumen und bei Kindern und Tieren dabeibleiben. Die Fahr- und Drehwerte in `explore.py` stammen von diesem Aufbau auf Laminat und müssen für andere Fahrzeuge neu gemessen werden.
+| Erkunden | Rundumblick | Räume |
+| --- | --- | --- |
+| ![Laufendes Erkunden mit Restzeit, Etappen und Stopp](docs/explore.png) | ![Halbkreis mit freien Wegen und gefundenen Personen](docs/look-around.png) | ![Umriss eines erfundenen Beispielraums](docs/rooms.png) |
+| Dauer wählen, starten und jederzeit stoppen. | Freie Wege, Personen und erkannter Raum. | Grober Umriss, hier ein erfundener Raum. |
 
-| Motorprüfstand | Ultraschallservo |
-| --- | --- |
-| ![Einzelradtest und Richtungsumkehr](docs/wheel.png) | ![Schwenkpositionen des Entfernungssensors](docs/radar.png) |
-| Pro Rad Richtung, PWM und Testdauer prüfen. | Links, Mitte und Rechts unabhängig von der Kamera speichern. |
-| **Kameraservos** | **Umgebung** |
-| ![Vertikale Kamerakalibrierung](docs/camera.png) | ![Messwerte des BME280](docs/environment.png) |
-| Eine Achse für links/rechts, eine für hoch/runter. | Temperatur, Feuchte, Luftdruck und berechneter Taupunkt. |
+**Stand der Erprobung:** Hindernisstopp, Erkunden und Raumerfassung liefen auf dem Versuchsfahrzeug in einem Raum. Kantenstopp während der Fahrt, Hinfahren zu echten Menschen und das Unterscheiden mehrerer echter Räume sind bisher nur simuliert geprüft. Treppen absperren, dünne Stuhlbeine, Kabel und Teppichkanten wegräumen und bei Kindern und Tieren dabeibleiben. Die Fahr- und Drehwerte in `explore.py` stammen von diesem Aufbau auf Laminat und müssen für andere Fahrzeuge neu gemessen werden.
 
 ## Kamera, Sensoren und Fernbedienung
 
